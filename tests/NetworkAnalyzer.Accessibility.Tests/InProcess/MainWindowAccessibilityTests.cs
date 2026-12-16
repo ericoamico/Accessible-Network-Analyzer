@@ -152,7 +152,7 @@ public class MainWindowAccessibilityTests
         WithMainWindow(window =>
         {
             var topLevel = window.MainMenu.Items.OfType<MenuItem>().ToList();
-            Assert.Equal(["Arquivo", "Navegar", "Ajuda"], topLevel.Select(m => Peer(m).GetName()));
+            Assert.Equal(["Arquivo", "Captura", "Navegar", "Ajuda"], topLevel.Select(m => Peer(m).GetName()));
 
             var items = topLevel.SelectMany(m => m.Items.OfType<MenuItem>()).ToList();
             Assert.Equal(AppCommands.All.Count, items.Count);

@@ -24,7 +24,7 @@ src/NetworkAnalyzer.App/bin/Release/net10.0-windows/NetworkAnalyzer.App.exe
 | 6 | Shift+F6 | Volta para "Status". |
 | 7 | Ctrl+1, Ctrl+2, Ctrl+3, Ctrl+4 | Foco direto em cada painel, com o nome anunciado. |
 | 8 | Tab e Shift+Tab | A mesma ordem dos painéis. Divisores não recebem foco. |
-| 9 | Alt | O menu "Arquivo" é anunciado. Setas percorrem "Arquivo", "Navegar" e "Ajuda". Cada item anuncia o nome e o atalho (por exemplo, "Próximo painel, F6"). |
+| 9 | Alt | O menu "Arquivo" é anunciado. Setas percorrem "Arquivo", "Captura", "Navegar" e "Ajuda". Cada item anuncia o nome e o atalho (por exemplo, "Próximo painel, F6"). |
 | 10 | F1 | Abre "Atalhos de teclado". O foco fica na primeira célula da tabela e as setas anunciam célula e cabeçalho de coluna. |
 | 11 | Esc | Fecha o diálogo e o foco volta ao painel onde estava. |
 | 12 | Ajuda > Sobre | Diálogo com a versão, legível com setas ou NVDA+B. Enter fecha. |
