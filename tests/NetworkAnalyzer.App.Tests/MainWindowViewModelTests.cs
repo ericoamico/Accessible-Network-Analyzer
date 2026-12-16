@@ -16,9 +16,10 @@ public class MainWindowViewModelTests
     private readonly FakeWorkspace _workspace = new();
     private readonly RecordingAnnouncer _announcer = new();
     private readonly ManualScheduler _ui = new();
+    private readonly RecordingClipboard _clipboard = new();
 
     private MainWindowViewModel Create() =>
-        new(_dialogs, _workspace, _announcer, _ui, NullLogger<MainWindowViewModel>.Instance, PtBr);
+        new(_dialogs, _workspace, _announcer, _ui, TestDecoding.Dissector, _clipboard, NullLogger<MainWindowViewModel>.Instance, PtBr);
 
     private static readonly CaptureOptions EthernetOptions = new() { InterfaceId = "eth0", DisplayName = "Ethernet" };
 
@@ -33,6 +34,16 @@ public class MainWindowViewModelTests
         Assert.Same(vm.TogglePauseCommand, vm.Commands.Get(AppCommands.TogglePause.Id).Command);
         Assert.Same(vm.StopCaptureCommand, vm.Commands.Get(AppCommands.StopCapture.Id).Command);
         Assert.Same(vm.ReadCaptureStatusCommand, vm.Commands.Get(AppCommands.ReadCaptureStatus.Id).Command);
+        Assert.Same(vm.CopyCommand, vm.Commands.Get(AppCommands.Copy.Id).Command);
+        Assert.Same(vm.CopyPacketCommand, vm.Commands.Get(AppCommands.CopyPacket.Id).Command);
+        Assert.Same(vm.FindCommand, vm.Commands.Get(AppCommands.Find.Id).Command);
+        Assert.Same(vm.FindNextCommand, vm.Commands.Get(AppCommands.FindNext.Id).Command);
+        Assert.Same(vm.FindPreviousCommand, vm.Commands.Get(AppCommands.FindPrevious.Id).Command);
+        Assert.Same(vm.GoToPacketCommand, vm.Commands.Get(AppCommands.GoToPacket.Id).Command);
+        Assert.Same(vm.ExpandSubtreeCommand, vm.Commands.Get(AppCommands.ExpandSubtree.Id).Command);
+        Assert.Same(vm.CollapseSubtreeCommand, vm.Commands.Get(AppCommands.CollapseSubtree.Id).Command);
+        Assert.Same(vm.ReadPacketSummaryCommand, vm.Commands.Get(AppCommands.ReadPacketSummary.Id).Command);
+        Assert.Same(vm.ReadCurrentByteCommand, vm.Commands.Get(AppCommands.ReadCurrentByte.Id).Command);
         Assert.Same(vm.ShowShortcutsCommand, vm.Commands.Get(AppCommands.ShowShortcuts.Id).Command);
         Assert.Same(vm.ShowAboutCommand, vm.Commands.Get(AppCommands.ShowAbout.Id).Command);
         Assert.Equal(MainWindowViewModel.ApplicationName, vm.Title);
@@ -61,7 +72,8 @@ public class MainWindowViewModelTests
 
         Assert.NotNull(_dialogs.Shortcuts);
         Assert.Equal(
-            ["Arquivo", "Captura", "Captura", "Captura", "Captura", "Captura", "Ajuda", "Ajuda"],
+            ["Arquivo", "Editar", "Editar", "Editar", "Editar", "Editar", "Editar", "Captura", "Captura", "Captura", "Captura", "Captura",
+             "Navegar", "Navegar", "Navegar", "Navegar", "Ajuda", "Ajuda"],
             _dialogs.Shortcuts!.Select(r => r.Category));
         Assert.Contains(_dialogs.Shortcuts, r => r.Command == "Atalhos de teclado" && r.Shortcut == "F1");
         Assert.Contains(_dialogs.Shortcuts, r => r.Shortcut == "Sem atalho");

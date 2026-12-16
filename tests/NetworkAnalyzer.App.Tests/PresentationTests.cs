@@ -11,6 +11,8 @@ public class PresentationTests
 {
     private static readonly CultureInfo PtBr = CultureInfo.GetCultureInfo("pt-BR");
 
+    private static PacketListCollection NewList() => new(new PacketRowFactory(TestDecoding.Dissector, PtBr));
+
     [Theory]
     [InlineData(0.4, "menos de 1 segundo")]
     [InlineData(1, "1 segundo")]
@@ -29,24 +31,57 @@ public class PresentationTests
         Assert.Equal(expected, TextFormatting.Count(value, "pacote", "pacotes", PtBr));
 
     [Fact]
-    public void PacketRow_DescribesTimeSizeAndTruncation()
+    public void PacketRow_ReadsIdentificationFirst_AndMentionsTruncation()
     {
         var first = new PacketTimestamp(1_000_000_000);
-        var record = new PacketRecord(42, 0, new PacketTimestamp(1_250_000_000), 96, 1514, 0, LinkType.Ethernet, 0, 0, 0, 0, PacketRecordFlags.Truncated);
+        var bytes = TestPackets.Bytes(4);
+        var record = new PacketRecord(5, 0, new PacketTimestamp(1_250_000_000), bytes.Length, 1514, 0, LinkType.Ethernet, 0, 0, 0, 0, PacketRecordFlags.None);
+        var frame = new FrameView(5, record.Timestamp, LinkType.Ethernet, 0, 1514, bytes);
 
-        var row = PacketRow.Create(record, first, PtBr);
+        var row = PacketRow.Create(4, record, TestDecoding.Dissector.Describe(frame), first, PtBr);
 
-        Assert.Equal(42, row.Number);
+        Assert.Equal(5, row.Number);
         Assert.Equal("0,250000", row.Time);
+        Assert.Equal("10.0.0.5", row.Source);
+        Assert.Equal("192.168.1.1", row.Destination);
+        Assert.Equal("DNS", row.Protocol);
+        Assert.Equal("Consulta padrão 0x1234 A pacote4.exemplo", row.Info);
         Assert.Equal(1514, row.Length);
-        Assert.Equal("Ethernet", row.LinkLayer);
-        Assert.Equal("Pacote 42, 0,250000 segundos, 1.514 bytes, 96 capturados, Ethernet", row.AutomationName);
+        Assert.True(row.Flags.HasFlag(PacketRecordFlags.Truncated));
+        Assert.Equal(
+            $"Pacote 5, DNS, de 10.0.0.5 para 192.168.1.1, Consulta padrão 0x1234 A pacote4.exemplo, 1.514 bytes ({bytes.Length} capturados), 0,250000 segundos",
+            row.AutomationName);
+        Assert.Equal($"5\t0,250000\t10.0.0.5\t192.168.1.1\tDNS\t1514\tConsulta padrão 0x1234 A pacote4.exemplo", row.ToClipboardText());
+    }
+
+    [Fact]
+    public void PacketRow_ForUnreadableBytes_ExplainsWhy()
+    {
+        var store = new FakePacketStore(1) { Disposed = true };
+        var row = new PacketRowFactory(TestDecoding.Dissector, PtBr).Create(store, 0, default);
+
+        Assert.StartsWith("Bytes do pacote indisponíveis", row.Info, StringComparison.Ordinal);
+        Assert.Equal("Ethernet", row.Protocol);
+    }
+
+    [Fact]
+    public void PacketList_CachesRows()
+    {
+        var list = NewList();
+        var store = new FakePacketStore(3);
+        list.Reset(store);
+        list.GrowTo(3, 10);
+        var row = list[1];
+
+        store.Disposed = true; // Uma nova leitura falharia: a linha precisa vir do cache.
+
+        Assert.Same(row, list[1]);
     }
 
     [Fact]
     public void PacketList_GrowsItemByItem_WithLimitPerCall()
     {
-        var list = new PacketListCollection(PtBr);
+        var list = NewList();
         var events = new List<NotifyCollectionChangedEventArgs>();
         list.CollectionChanged += (_, e) => events.Add(e);
         list.Reset(new FakePacketStore(5));
@@ -67,7 +102,7 @@ public class PresentationTests
     [Fact]
     public void PacketList_NeverGrowsBeyondTheStore()
     {
-        var list = new PacketListCollection(PtBr);
+        var list = NewList();
         var store = new FakePacketStore(2);
         list.Reset(store);
 
@@ -78,7 +113,7 @@ public class PresentationTests
     [Fact]
     public void PacketList_RowsAreEqualWhenRecreated_AndIndexOfUsesFrameNumber()
     {
-        var list = new PacketListCollection(PtBr);
+        var list = NewList();
         list.Reset(new FakePacketStore(10));
         list.GrowTo(10, 100);
 
@@ -87,6 +122,7 @@ public class PresentationTests
         Assert.Equal(row, list[7]); // Recriada pela lista virtualizada: mesma linha.
         Assert.Equal(7, list.IndexOf(row));
         Assert.Equal(-1, list.IndexOf(row with { Length = 1 }));
+        Assert.Equal(-1, list.IndexOf(row with { Index = 99 }));
         Assert.Equal(-1, list.IndexOf("outra coisa"));
         Assert.Equal("0,000000", list[0].Time);
         Assert.Equal("0,010500", list[7].Time);
@@ -95,7 +131,7 @@ public class PresentationTests
     [Fact]
     public void PacketList_ResetStartsOver()
     {
-        var list = new PacketListCollection(PtBr);
+        var list = NewList();
         list.Reset(new FakePacketStore(3));
         list.GrowTo(3, 10);
         NotifyCollectionChangedAction? action = null;

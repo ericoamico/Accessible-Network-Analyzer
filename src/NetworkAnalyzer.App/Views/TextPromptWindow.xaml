@@ -1,0 +1,23 @@
+<Window x:Class="NetworkAnalyzer.App.Views.TextPromptWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        AutomationProperties.AutomationId="TextPromptWindow"
+        Width="460" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        FocusManager.FocusedElement="{Binding ElementName=ValueBox}">
+  <!-- Diálogo genérico de uma linha: o rótulo (com tecla de acesso) nomeia o campo para o leitor de tela. -->
+  <StackPanel Margin="10">
+    <Label x:Name="ValueLabel" Target="{Binding ElementName=ValueBox}" Padding="0,0,0,4" />
+    <TextBox x:Name="ValueBox"
+             TabIndex="1"
+             AutomationProperties.AutomationId="ValueBox"
+             AutomationProperties.LabeledBy="{Binding ElementName=ValueLabel}" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+      <Button x:Name="OkButton" Content="OK" MinWidth="90" IsDefault="True" TabIndex="2" Margin="0,0,8,0"
+              AutomationProperties.AutomationId="OkButton" Click="OnOk" />
+      <Button x:Name="CancelButton" Content="Cancelar" MinWidth="90" IsCancel="True" TabIndex="3"
+              AutomationProperties.AutomationId="CancelButton" />
+    </StackPanel>
+  </StackPanel>
+</Window>

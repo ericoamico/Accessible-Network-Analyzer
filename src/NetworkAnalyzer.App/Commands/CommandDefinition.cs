@@ -18,12 +18,18 @@ public sealed record CommandCategory(string Id, string MenuHeader, int Order)
 /// <param name="MenuText">Texto do item de menu com tecla de acesso, p.ex. "_Próximo painel".</param>
 /// <param name="Description">Descrição exposta como texto de ajuda acessível.</param>
 /// <param name="Gesture">Atalho padrão no formato "Ctrl+Shift+E"; nulo quando não há atalho.</param>
+/// <param name="PaneScoped">
+/// O atalho só vale dentro de um painel e é tratado por ele (p.ex. Shift+seta direita na árvore, Ctrl+C), para não
+/// tirar dos outros controles o comportamento nativo da tecla. Nesse caso nenhuma associação de teclado é criada
+/// na janela; o menu continua mostrando o atalho.
+/// </param>
 public sealed record CommandDefinition(
     string Id,
     CommandCategory Category,
     string MenuText,
     string Description,
-    string? Gesture)
+    string? Gesture,
+    bool PaneScoped = false)
 {
     public string DisplayName => MenuText.Replace("_", string.Empty, StringComparison.Ordinal);
 }

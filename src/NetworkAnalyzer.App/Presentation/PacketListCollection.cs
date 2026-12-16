@@ -17,6 +17,10 @@ namespace NetworkAnalyzer.App.Presentation;
 /// <see cref="NotifyCollectionChangedAction.Reset"/>, para preservar a seleção, a posição e o foco do leitor de tela.
 /// <see cref="GrowTo"/> limita quantos itens são acrescentados por chamada, mantendo a interface responsiva.
 /// </para>
+/// <para>
+/// As linhas são decodificadas sob demanda e guardadas em um cache LRU, de modo que a rolagem e a releitura
+/// de linhas próximas não leem o arquivo nem decodificam de novo.
+/// </para>
 /// <para>Uso exclusivo na thread da interface.</para>
 /// </remarks>
 public sealed class PacketListCollection : IList, IReadOnlyList<PacketRow>, INotifyCollectionChanged, INotifyPropertyChanged
@@ -24,15 +28,19 @@ public sealed class PacketListCollection : IList, IReadOnlyList<PacketRow>, INot
     private static readonly PropertyChangedEventArgs CountChanged = new(nameof(Count));
     private static readonly PropertyChangedEventArgs IndexerChanged = new("Item[]");
 
-    private readonly CultureInfo _culture;
+    /// <summary>Linhas mantidas no cache: algumas telas de rolagem em cada direção.</summary>
+    internal const int CacheCapacity = 4096;
+
+    private readonly PacketRowFactory _factory;
+    private readonly LruCache<int, PacketRow> _cache = new(CacheCapacity);
     private IPacketStore? _store;
     private int _count;
     private PacketTimestamp _firstTimestamp;
 
-    public PacketListCollection(CultureInfo culture)
+    public PacketListCollection(PacketRowFactory factory)
     {
-        ArgumentNullException.ThrowIfNull(culture);
-        _culture = culture;
+        ArgumentNullException.ThrowIfNull(factory);
+        _factory = factory;
     }
 
     public event NotifyCollectionChangedEventHandler? CollectionChanged;
@@ -43,6 +51,11 @@ public sealed class PacketListCollection : IList, IReadOnlyList<PacketRow>, INot
     public IPacketStore? Store => _store;
 
     public int Count => _count;
+
+    /// <summary>Instante do primeiro pacote, origem da coluna Tempo.</summary>
+    public PacketTimestamp FirstTimestamp => _firstTimestamp;
+
+    public PacketRowFactory Factory => _factory;
 
     bool IList.IsFixedSize => false;
 
@@ -58,8 +71,13 @@ public sealed class PacketListCollection : IList, IReadOnlyList<PacketRow>, INot
         {
             ArgumentOutOfRangeException.ThrowIfNegative(index);
             ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, _count);
-            var record = _store!.GetRecord(index);
-            return PacketRow.Create(record, _firstTimestamp, _culture);
+            if (!_cache.TryGet(index, out var row))
+            {
+                row = _factory.Create(_store!, index, _firstTimestamp);
+                _cache.Set(index, row);
+            }
+
+            return row;
         }
     }
 
@@ -74,6 +92,7 @@ public sealed class PacketListCollection : IList, IReadOnlyList<PacketRow>, INot
     {
         _store = store;
         _count = 0;
+        _cache.Clear();
         _firstTimestamp = default;
         PropertyChanged?.Invoke(this, CountChanged);
         PropertyChanged?.Invoke(this, IndexerChanged);
@@ -114,8 +133,8 @@ public sealed class PacketListCollection : IList, IReadOnlyList<PacketRow>, INot
     }
 
     public int IndexOf(object? value) =>
-        value is PacketRow row && row.Number >= 1 && row.Number <= _count && Equals(this[(int)(row.Number - 1)], row)
-            ? (int)(row.Number - 1)
+        value is PacketRow row && row.Index >= 0 && row.Index < _count && Equals(this[(int)row.Index], row)
+            ? (int)row.Index
             : -1;
 
     public bool Contains(object? value) => IndexOf(value) >= 0;

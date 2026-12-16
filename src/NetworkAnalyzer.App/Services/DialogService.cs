@@ -28,6 +28,12 @@ public sealed class DialogService(Func<CaptureInterfacesViewModel> captureInterf
         return result == MessageBoxResult.Yes;
     }
 
+    public string? PromptText(string title, string label, string help, string initialValue)
+    {
+        var dialog = new TextPromptWindow(title, label, help, initialValue) { Owner = GetOwner() };
+        return dialog.ShowDialog() == true ? dialog.Value : null;
+    }
+
     public CaptureOptions? ChooseCaptureInterface(CaptureOptions? previous)
     {
         var viewModel = captureInterfacesViewModelFactory();

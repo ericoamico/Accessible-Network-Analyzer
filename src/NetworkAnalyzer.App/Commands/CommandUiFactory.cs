@@ -55,12 +55,12 @@ public static class CommandUiFactory
         return item;
     }
 
-    /// <summary>Registra os atalhos de teclado dos comandos na janela.</summary>
+    /// <summary>Registra na janela os atalhos dos comandos que não são tratados pelos painéis.</summary>
     public static void ApplyKeyBindings(UIElement target, CommandCatalog catalog)
     {
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(catalog);
-        foreach (var command in catalog.Commands.Where(c => c.Gesture is not null))
+        foreach (var command in catalog.Commands.Where(c => c.Gesture is not null && !c.Definition.PaneScoped))
         {
             target.InputBindings.Add(new KeyBinding(command.Command, command.Gesture!));
         }

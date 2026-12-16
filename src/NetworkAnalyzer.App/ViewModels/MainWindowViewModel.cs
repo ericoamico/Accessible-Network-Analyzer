@@ -8,9 +8,19 @@ using NetworkAnalyzer.App.Presentation;
 using NetworkAnalyzer.App.Services;
 using NetworkAnalyzer.Core.Accessibility;
 using NetworkAnalyzer.Core.Capture;
+using NetworkAnalyzer.Core.Decoding;
 using NetworkAnalyzer.Core.Workspace;
 
 namespace NetworkAnalyzer.App.ViewModels;
+
+/// <summary>Painel da janela principal; define o que Ctrl+C copia.</summary>
+public enum MainPane
+{
+    PacketList,
+    PacketDetails,
+    HexView,
+    Status,
+}
 
 public sealed partial class MainWindowViewModel : ObservableObject
 {
@@ -25,6 +35,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private readonly ICaptureWorkspace _workspace;
     private readonly IAnnouncementService _announcer;
     private readonly IUiScheduler _ui;
+    private readonly IPacketDissector _dissector;
+    private readonly IClipboardService _clipboard;
     private readonly ILogger<MainWindowViewModel> _logger;
     private readonly CultureInfo _culture;
 
@@ -34,15 +46,22 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private CaptureOptions? _lastLiveOptions;
     private bool _starting;
     private bool _dropAnnounced;
+    private string _lastSearch = string.Empty;
+    private CancellationTokenSource? _searchCancellation;
 
     [ObservableProperty]
     private string _statusMessage = CaptureStatusFormatter.EmptyMessage;
+
+    [ObservableProperty]
+    private PacketRow? _selectedPacket;
 
     public MainWindowViewModel(
         IDialogService dialogs,
         ICaptureWorkspace workspace,
         IAnnouncementService announcer,
         IUiScheduler ui,
+        IPacketDissector dissector,
+        IClipboardService clipboard,
         ILogger<MainWindowViewModel> logger,
         CultureInfo? culture = null)
     {
@@ -50,22 +69,37 @@ public sealed partial class MainWindowViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(workspace);
         ArgumentNullException.ThrowIfNull(announcer);
         ArgumentNullException.ThrowIfNull(ui);
+        ArgumentNullException.ThrowIfNull(dissector);
+        ArgumentNullException.ThrowIfNull(clipboard);
         ArgumentNullException.ThrowIfNull(logger);
         _dialogs = dialogs;
         _workspace = workspace;
         _announcer = announcer;
         _ui = ui;
+        _dissector = dissector;
+        _clipboard = clipboard;
         _logger = logger;
         _culture = culture ?? CultureInfo.CurrentCulture;
-        Packets = new PacketListCollection(_culture);
+        Packets = new PacketListCollection(new PacketRowFactory(dissector, _culture));
+        Details = new PacketDetailsViewModel(_culture);
 
         Commands = new CommandCatalog();
         Commands.Register(AppCommands.Exit, ExitCommand);
+        Commands.Register(AppCommands.Copy, CopyCommand);
+        Commands.Register(AppCommands.CopyPacket, CopyPacketCommand);
+        Commands.Register(AppCommands.Find, FindCommand);
+        Commands.Register(AppCommands.FindNext, FindNextCommand);
+        Commands.Register(AppCommands.FindPrevious, FindPreviousCommand);
+        Commands.Register(AppCommands.GoToPacket, GoToPacketCommand);
         Commands.Register(AppCommands.ChooseInterface, ChooseInterfaceCommand);
         Commands.Register(AppCommands.StartCapture, StartCaptureCommand);
         Commands.Register(AppCommands.TogglePause, TogglePauseCommand);
         Commands.Register(AppCommands.StopCapture, StopCaptureCommand);
         Commands.Register(AppCommands.ReadCaptureStatus, ReadCaptureStatusCommand);
+        Commands.Register(AppCommands.ExpandSubtree, ExpandSubtreeCommand);
+        Commands.Register(AppCommands.CollapseSubtree, CollapseSubtreeCommand);
+        Commands.Register(AppCommands.ReadPacketSummary, ReadPacketSummaryCommand);
+        Commands.Register(AppCommands.ReadCurrentByte, ReadCurrentByteCommand);
         Commands.Register(AppCommands.ShowShortcuts, ShowShortcutsCommand);
         Commands.Register(AppCommands.ShowAbout, ShowAboutCommand);
 
@@ -80,7 +114,22 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <summary>Linhas da lista de pacotes (virtual, sobre o armazenamento da captura atual).</summary>
     public PacketListCollection Packets { get; }
 
+    /// <summary>Árvore de detalhes e hexadecimal do pacote selecionado.</summary>
+    public PacketDetailsViewModel Details { get; }
+
+    /// <summary>Painel com o foco do teclado (informado pela View); decide o que Ctrl+C copia.</summary>
+    public MainPane ActivePane { get; set; } = MainPane.PacketList;
+
+    /// <summary>Bytes selecionados no hexadecimal (informados pela View), copiados por Ctrl+C nesse painel.</summary>
+    public (int Offset, int Length) HexSelection { get; set; }
+
     public event EventHandler? CloseRequested;
+
+    /// <summary>
+    /// Pede à View que selecione a linha e leve o foco a ela (resultado de pesquisa ou "ir para"), para que o
+    /// leitor de tela a anuncie.
+    /// </summary>
+    public event EventHandler<int>? PacketNavigationRequested;
 
     public static string Version =>
         typeof(MainWindowViewModel).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0]
@@ -188,6 +237,263 @@ public sealed partial class MainWindowViewModel : ObservableObject
         "Analisador de tráfego de rede projetado para uso com leitores de tela.\n" +
         "Capture apenas tráfego de redes que você tem autorização para monitorar.");
 
+    [RelayCommand]
+    private void Copy() => CopyFrom(ActivePane);
+
+    /// <summary>Copia o item do painel indicado (Ctrl+C dentro de cada painel).</summary>
+    public void CopyFrom(MainPane pane)
+    {
+        switch (pane)
+        {
+            case MainPane.PacketList when SelectedPacket is { } row:
+                SetClipboard(row.ToClipboardText(), $"Linha do pacote {row.Number.ToString("N0", _culture)} copiada.");
+                break;
+            case MainPane.PacketDetails when Details.SelectedNode is { } node:
+                SetClipboard(node.AccessibleName, "Campo copiado.");
+                break;
+            case MainPane.HexView when Details.Hex.Length > 0:
+                var (offset, length) = HexSelection.Length > 0 ? HexSelection : (Math.Max(0, Details.CurrentByte), 1);
+                SetClipboard(Details.Hex.FormatBytes(offset, length),
+                    $"{TextFormatting.Count(Math.Min(length, Details.Hex.Length - offset), "byte copiado", "bytes copiados", _culture)} em hexadecimal.");
+                break;
+            case MainPane.Status:
+                SetClipboard(StatusMessage, "Status copiado.");
+                break;
+            case MainPane.PacketDetails:
+                _announcer.Announce("Nenhum campo selecionado para copiar.");
+                break;
+            default:
+                _announcer.Announce(PacketDetailsViewModel.NoPacketText);
+                break;
+        }
+    }
+
+    [RelayCommand]
+    private void CopyPacket()
+    {
+        if (SelectedPacket is not { } row || Details.Tree is not { } tree)
+        {
+            _announcer.Announce(PacketDetailsViewModel.NoPacketText);
+            return;
+        }
+
+        SetClipboard(PacketTextFormatter.Format(row, tree), $"Pacote {row.Number.ToString("N0", _culture)} copiado como texto.");
+    }
+
+    [RelayCommand]
+    private void ReadPacketSummary() =>
+        _announcer.Announce(SelectedPacket?.AutomationName ?? PacketDetailsViewModel.NoPacketText, AnnouncementImportance.Normal);
+
+    [RelayCommand]
+    private void ReadCurrentByte() => _announcer.Announce(Details.DescribeCurrentByte(), AnnouncementImportance.Normal);
+
+    [RelayCommand]
+    private void ExpandSubtree()
+    {
+        if (Details.SelectedNode is { } node)
+        {
+            Details.ExpandSubtree(node);
+        }
+        else
+        {
+            _announcer.Announce("Nenhum nó selecionado na árvore de detalhes.");
+        }
+    }
+
+    [RelayCommand]
+    private void CollapseSubtree()
+    {
+        if (Details.SelectedNode is { } node)
+        {
+            Details.CollapseSubtree(node);
+        }
+        else
+        {
+            _announcer.Announce("Nenhum nó selecionado na árvore de detalhes.");
+        }
+    }
+
+    [RelayCommand]
+    private async Task FindAsync()
+    {
+        var text = _dialogs.PromptText(
+            "Pesquisar pacotes",
+            "_Texto a procurar:",
+            "Procura nas colunas Origem, Destino, Protocolo e Info, sem diferenciar maiúsculas. F3 vai para o próximo resultado e Shift+F3 para o anterior.",
+            _lastSearch);
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return;
+        }
+
+        _lastSearch = text.Trim();
+        await SearchAsync(forward: true);
+    }
+
+    [RelayCommand]
+    private Task FindNextAsync() => RepeatSearchAsync(forward: true);
+
+    [RelayCommand]
+    private Task FindPreviousAsync() => RepeatSearchAsync(forward: false);
+
+    [RelayCommand]
+    private void GoToPacket()
+    {
+        if (Packets.Count == 0)
+        {
+            _announcer.Announce("A lista de pacotes está vazia.");
+            return;
+        }
+
+        var text = _dialogs.PromptText(
+            "Ir para o pacote",
+            "_Número do pacote:",
+            $"Digite um número de 1 a {Packets.Count.ToString("N0", _culture)}.",
+            SelectedPacket?.Number.ToString(_culture) ?? string.Empty);
+        if (text is null)
+        {
+            return;
+        }
+
+        if (!long.TryParse(text.Trim(), NumberStyles.AllowThousands, _culture, out var number) || number < 1 || number > Packets.Count)
+        {
+            _announcer.Announce(
+                $"Número inválido: {text.Trim()}. A lista tem {TextFormatting.Count(Packets.Count, "pacote", "pacotes", _culture)}.",
+                AnnouncementImportance.Important);
+            return;
+        }
+
+        NavigateTo((int)(number - 1));
+    }
+
+    partial void OnSelectedPacketChanged(PacketRow? value) => LoadDetails(value);
+
+    private void LoadDetails(PacketRow? row)
+    {
+        if (row is null || Packets.Store is not { } store || row.Index >= store.Count)
+        {
+            Details.Clear();
+            return;
+        }
+
+        var record = store.GetRecord(row.Index);
+        if (!FrameLoader.TryLoad(store, row.Index, record, out var frame, out var error))
+        {
+            _logger.LogWarning("Pacote {Number} sem bytes: {Error}", row.Number, error);
+            Details.Clear();
+            _announcer.Announce(error, AnnouncementImportance.Important);
+            return;
+        }
+
+        Details.Load(row, _dissector.Dissect(frame), frame.Data.Span);
+    }
+
+    private void NavigateTo(int index)
+    {
+        SelectedPacket = Packets[index];
+        PacketNavigationRequested?.Invoke(this, index);
+    }
+
+    private void SetClipboard(string text, string confirmation)
+    {
+        if (_clipboard.SetText(text))
+        {
+            _announcer.Announce(confirmation);
+        }
+        else
+        {
+            _announcer.Announce("Não foi possível copiar: a área de transferência está em uso por outro programa.", AnnouncementImportance.Important);
+        }
+    }
+
+    private Task RepeatSearchAsync(bool forward)
+    {
+        if (_lastSearch.Length == 0)
+        {
+            return FindAsync();
+        }
+
+        return SearchAsync(forward);
+    }
+
+    /// <summary>
+    /// Procura a partir do pacote selecionado, dando a volta na lista. Roda em segundo plano (cada linha é
+    /// decodificada) e uma nova pesquisa cancela a anterior.
+    /// </summary>
+    private async Task SearchAsync(bool forward)
+    {
+        if (Packets.Store is not { } store || Packets.Count == 0)
+        {
+            _announcer.Announce("A lista de pacotes está vazia.");
+            return;
+        }
+
+        _searchCancellation?.Cancel();
+        var cancellation = new CancellationTokenSource();
+        _searchCancellation = cancellation;
+
+        var count = Packets.Count;
+        var start = SelectedPacket is { } current ? (int)current.Index : (forward ? -1 : count);
+        var query = _lastSearch;
+        var factory = Packets.Factory;
+        var first = Packets.FirstTimestamp;
+        SearchResult result;
+        try
+        {
+            result = await Task.Run(() => Search(store, factory, first, count, start, forward, query, cancellation.Token), cancellation.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        if (!ReferenceEquals(_searchCancellation, cancellation) || !ReferenceEquals(Packets.Store, store))
+        {
+            return; // Outra pesquisa ou outra captura começou enquanto esta rodava.
+        }
+
+        if (result.Index < 0)
+        {
+            _announcer.Announce($"Nenhum pacote contém “{query}”.", AnnouncementImportance.Normal);
+            return;
+        }
+
+        if (result.Wrapped)
+        {
+            _announcer.Announce(forward ? "A pesquisa recomeçou do início da lista." : "A pesquisa recomeçou do fim da lista.");
+        }
+
+        NavigateTo(result.Index);
+    }
+
+    private readonly record struct SearchResult(int Index, bool Wrapped);
+
+    private static SearchResult Search(
+        Core.Storage.IPacketStore store, PacketRowFactory factory, Core.Packets.PacketTimestamp first,
+        int count, int start, bool forward, string query, CancellationToken cancellationToken)
+    {
+        for (var step = 1; step <= count; step++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var raw = forward ? start + step : start - step;
+            var index = ((raw % count) + count) % count;
+            var row = factory.Create(store, index, first);
+            if (Matches(row, query))
+            {
+                var wrapped = forward ? raw >= count : raw < 0;
+                return new SearchResult(index, wrapped);
+            }
+        }
+
+        return new SearchResult(-1, false);
+    }
+
+    private static bool Matches(PacketRow row, string query) =>
+        row.Info.Contains(query, StringComparison.OrdinalIgnoreCase)
+        || row.Protocol.Contains(query, StringComparison.OrdinalIgnoreCase)
+        || row.Source.Contains(query, StringComparison.OrdinalIgnoreCase)
+        || row.Destination.Contains(query, StringComparison.OrdinalIgnoreCase);
+
     // Os comandos de captura ficam sempre habilitados e explicam por voz por que não podem agir agora:
     // um atalho desabilitado não produz nenhuma resposta, o que é confuso para quem não vê o menu.
     private bool CanBeginNewCapture()
@@ -275,6 +581,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
         var store = _workspace.Packets;
         if (!ReferenceEquals(Packets.Store, store))
         {
+            _searchCancellation?.Cancel();
+            SelectedPacket = null;
             Packets.Reset(store);
         }
 

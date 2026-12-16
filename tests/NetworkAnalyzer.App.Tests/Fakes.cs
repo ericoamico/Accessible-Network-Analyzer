@@ -1,4 +1,9 @@
+using System.Buffers.Binary;
+using System.Text;
+using Microsoft.Extensions.Logging.Abstractions;
 using NetworkAnalyzer.App.Services;
+using NetworkAnalyzer.Core.Decoding;
+using NetworkAnalyzer.Decoding.Engine;
 using NetworkAnalyzer.Core.Accessibility;
 using NetworkAnalyzer.Core.Capture;
 using NetworkAnalyzer.Core.Filtering;
@@ -24,7 +29,18 @@ internal sealed class RecordingDialogs : IDialogService
 
     public List<CaptureOptions?> InterfacePrompts { get; } = [];
 
+    /// <summary>Respostas dos pedidos de texto, em ordem; nulo simula Cancelar.</summary>
+    public Queue<string?> TextAnswers { get; } = new();
+
+    public List<string> TextPrompts { get; } = [];
+
     public void ShowShortcuts(IReadOnlyList<ShortcutRow> rows) => Shortcuts = rows;
+
+    public string? PromptText(string title, string label, string help, string initialValue)
+    {
+        TextPrompts.Add(title);
+        return TextAnswers.Count > 0 ? TextAnswers.Dequeue() : null;
+    }
 
     public void ShowAbout(string title, string message) => AboutMessage = message;
 
@@ -85,19 +101,99 @@ internal sealed class ManualScheduler : IUiScheduler
     }
 }
 
+internal sealed class RecordingClipboard : IClipboardService
+{
+    public List<string> Texts { get; } = [];
+
+    public bool Available { get; set; } = true;
+
+    public bool SetText(string text)
+    {
+        if (Available)
+        {
+            Texts.Add(text);
+        }
+
+        return Available;
+    }
+}
+
+internal static class TestDecoding
+{
+    public static IPacketDissector Dissector { get; } = new PacketDissector(DissectorRegistry.CreateDefault(), NullLogger<PacketDissector>.Instance);
+}
+
+/// <summary>
+/// Pacotes reais e determinísticos: o pacote de índice <c>i</c> é UDP de 10.0.0.(i+1) para 192.168.1.1;
+/// a cada cinco (i % 5 == 4) é uma consulta DNS por "pacote{i}.exemplo". Pacotes de índice ímpar foram capturados
+/// com snaplen (tamanho original 1514).
+/// </summary>
+internal static class TestPackets
+{
+    public static byte[] Bytes(long index)
+    {
+        var source = new byte[] { 10, 0, 0, (byte)((index % 250) + 1) };
+        byte[] payload;
+        int sourcePort;
+        int destinationPort;
+        if (index % 5 == 4)
+        {
+            var name = Encoding.ASCII.GetBytes($"pacote{index}");
+            var domain = Encoding.ASCII.GetBytes("exemplo");
+            payload = [0x12, 0x34, 0x01, 0x00, 0, 1, 0, 0, 0, 0, 0, 0, (byte)name.Length, .. name, (byte)domain.Length, .. domain, 0, 0, 1, 0, 1];
+            sourcePort = 53000;
+            destinationPort = 53;
+        }
+        else
+        {
+            payload = [1, 2, 3, 4];
+            sourcePort = 1024 + (int)index;
+            destinationPort = 9999;
+        }
+
+        var udp = new byte[8 + payload.Length];
+        BinaryPrimitives.WriteUInt16BigEndian(udp, (ushort)sourcePort);
+        BinaryPrimitives.WriteUInt16BigEndian(udp.AsSpan(2), (ushort)destinationPort);
+        BinaryPrimitives.WriteUInt16BigEndian(udp.AsSpan(4), (ushort)udp.Length);
+        payload.CopyTo(udp, 8);
+
+        var ip = new byte[20 + udp.Length];
+        ip[0] = 0x45;
+        BinaryPrimitives.WriteUInt16BigEndian(ip.AsSpan(2), (ushort)ip.Length);
+        ip[8] = 64;
+        ip[9] = 17;
+        source.CopyTo(ip, 12);
+        new byte[] { 192, 168, 1, 1 }.CopyTo(ip, 16);
+        udp.CopyTo(ip, 20);
+
+        byte[] ethernet = [0x66, 0x77, 0x88, 0x99, 0xaa, 0xbb, 0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x08, 0x00, .. ip];
+        return ethernet;
+    }
+
+    public static int OriginalLength(long index) => index % 2 == 0 ? Bytes(index).Length : 1514;
+}
+
 internal sealed class FakePacketStore(long count) : IPacketStore
 {
     public long Count { get; set; } = count;
+
+    public bool Disposed { get; set; }
 
     public PacketRecord GetRecord(long index)
     {
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, Count);
         return new PacketRecord(
-            index + 1, 0, new PacketTimestamp(1_000_000_000 + (index * 1_500_000)), 60, index % 2 == 0 ? 60 : 1514,
+            index + 1, 0, new PacketTimestamp(1_000_000_000 + (index * 1_500_000)), TestPackets.Bytes(index).Length, TestPackets.OriginalLength(index),
             0, LinkType.Ethernet, 0, 0, 0, 0, PacketRecordFlags.None);
     }
 
-    public int ReadFrame(long index, Span<byte> destination) => 0;
+    public int ReadFrame(long index, Span<byte> destination)
+    {
+        ObjectDisposedException.ThrowIf(Disposed, this);
+        var bytes = TestPackets.Bytes(index);
+        bytes.CopyTo(destination);
+        return bytes.Length;
+    }
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 }

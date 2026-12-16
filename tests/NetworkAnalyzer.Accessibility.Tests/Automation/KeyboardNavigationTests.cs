@@ -92,7 +92,7 @@ public class KeyboardNavigationTests
 
         Assert.NotNull(menu);
         var names = menu!.FindAllChildren().Select(c => c.Name).ToList();
-        Assert.Equal(["Arquivo", "Captura", "Navegar", "Ajuda"], names);
+        Assert.Equal(["Arquivo", "Editar", "Captura", "Navegar", "Ajuda"], names);
     }
 
     private static bool IsInsideShortcutsGrid(RunningApplication app)

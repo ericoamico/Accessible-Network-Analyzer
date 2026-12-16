@@ -181,7 +181,8 @@ public class LinkAndNetworkTests
 
         var truncated = Decoder.Decode(bytes, originalLength: 14 + 200);
         Assert.True(truncated.Summary.Flags.HasFlag(PacketRecordFlags.Truncated));
-        Assert.Contains(truncated.Experts(ExpertSeverity.Warning), e => e.DisplayValue.Contains("snaplen", StringComparison.OrdinalIgnoreCase) || e.DisplayValue.Contains("captur", StringComparison.OrdinalIgnoreCase));
+        Assert.False(truncated.Summary.Flags.HasFlag(PacketRecordFlags.HasWarnings));
+        Assert.Contains(truncated.Experts(ExpertSeverity.Note), e => e.DisplayValue.Contains("limite de captura", StringComparison.Ordinal));
     }
 
     [Fact]

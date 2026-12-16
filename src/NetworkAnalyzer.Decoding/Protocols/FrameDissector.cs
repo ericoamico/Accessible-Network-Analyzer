@@ -57,8 +57,10 @@ internal sealed class FrameDissector : ProtocolDissector
         context.AddUInt(_linkType, 0, 0, (ulong)frame.LinkType);
         if (frame.IsTruncated)
         {
+            // Observação, não aviso: o limite de captura é uma escolha de quem captura, e a linha da lista já
+            // informa quantos bytes foram capturados. Campos que ficarem incompletos geram seus próprios avisos.
             context.AddExpert(
-                ExpertSeverity.Warning,
+                ExpertSeverity.Note,
                 string.Create(CultureInfo.InvariantCulture, $"Pacote capturado parcialmente: {frame.CapturedLength} de {frame.OriginalLength} bytes (limite de captura)."),
                 0,
                 0);

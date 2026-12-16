@@ -1,5 +1,7 @@
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
 using NetworkAnalyzer.App.Accessibility;
 using NetworkAnalyzer.App.Commands;
@@ -13,6 +15,7 @@ public partial class MainWindow : Window
     private readonly MainWindowViewModel _viewModel;
     private readonly WindowPlacementService _placement;
     private readonly FrozenWhileFocusedText _statusText;
+    private bool _selectingHexFromTree;
 
     public MainWindow(MainWindowViewModel viewModel, WindowPlacementService placement, AnnouncementService announcements)
     {
@@ -44,9 +47,12 @@ public partial class MainWindow : Window
 
         CommandUiFactory.PopulateMenu(MainMenu, commands);
         CommandUiFactory.ApplyKeyBindings(this, commands);
+        WirePanes();
 
         announcements.AttachTo(this);
         viewModel.CloseRequested += (_, _) => Close();
+        viewModel.PacketNavigationRequested += (_, index) => DataGridFocusHelper.FocusCell(PacketList, index, 0);
+        viewModel.Details.HexSelectionRequested += (_, range) => SelectHexFromTree(range.Start, range.Length);
 
         _statusText = new FrozenWhileFocusedText(StatusText, () => viewModel.StatusMessage);
         viewModel.PropertyChanged += (_, e) =>
@@ -68,5 +74,101 @@ public partial class MainWindow : Window
         {
             _placement.Save(this);
         }
+    }
+
+    private void WirePanes()
+    {
+        TrackPane(PacketList, MainPane.PacketList);
+        TrackPane(PacketDetails, MainPane.PacketDetails);
+        TrackPane(HexView, MainPane.HexView);
+        TrackPane(StatusText, MainPane.Status);
+
+        // Ctrl+C em cada painel copia o item do painel. A associação local tem precedência sobre a cópia nativa
+        // da tabela (que copiaria células soltas) e da caixa de texto (que copiaria deslocamentos e ASCII).
+        BindCopy(PacketList, MainPane.PacketList);
+        BindCopy(PacketDetails, MainPane.PacketDetails);
+        BindCopy(HexView, MainPane.HexView);
+
+        // Shift+setas só na árvore: nos demais controles essas teclas mantêm o comportamento nativo (seleção de texto).
+        PacketDetails.PreviewKeyDown += OnDetailsPreviewKeyDown;
+        PacketDetails.AddHandler(TreeViewItem.SelectedEvent, new RoutedEventHandler(OnTreeItemSelected));
+        HexView.SelectionChanged += OnHexSelectionChanged;
+    }
+
+    private void TrackPane(UIElement pane, MainPane id) =>
+        pane.GotKeyboardFocus += (_, _) => _viewModel.ActivePane = id;
+
+    private void BindCopy(UIElement pane, MainPane id) =>
+        pane.CommandBindings.Add(new CommandBinding(
+            ApplicationCommands.Copy,
+            (_, e) =>
+            {
+                _viewModel.CopyFrom(id);
+                e.Handled = true;
+            },
+            (_, e) =>
+            {
+                e.CanExecute = true;
+                e.Handled = true;
+            }));
+
+    private void OnDetailsPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (Keyboard.Modifiers != ModifierKeys.Shift || _viewModel.Details.SelectedNode is null)
+        {
+            return;
+        }
+
+        if (e.Key == Key.Right)
+        {
+            _viewModel.ExpandSubtreeCommand.Execute(null);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Left)
+        {
+            _viewModel.CollapseSubtreeCommand.Execute(null);
+            e.Handled = true;
+        }
+    }
+
+    private static void OnTreeItemSelected(object sender, RoutedEventArgs e)
+    {
+        if (e.OriginalSource is TreeViewItem item)
+        {
+            item.BringIntoView();
+        }
+    }
+
+    // Árvore → hexadecimal: destaca os bytes do campo sem mover o foco.
+    private void SelectHexFromTree(int start, int length)
+    {
+        _selectingHexFromTree = true;
+        try
+        {
+            HexView.Select(start, length);
+            if (length > 0)
+            {
+                HexView.ScrollToLine(HexView.GetLineIndexFromCharacterIndex(start));
+            }
+
+            _viewModel.HexSelection = _viewModel.Details.Hex.BytesOfTextRange(start, length);
+        }
+        finally
+        {
+            _selectingHexFromTree = false;
+        }
+    }
+
+    // Hexadecimal → árvore: apenas quando o usuário move o cursor no hexadecimal.
+    private void OnHexSelectionChanged(object sender, RoutedEventArgs e)
+    {
+        if (_selectingHexFromTree || !HexView.IsKeyboardFocusWithin)
+        {
+            return;
+        }
+
+        var hex = _viewModel.Details.Hex;
+        _viewModel.HexSelection = hex.BytesOfTextRange(HexView.SelectionStart, HexView.SelectionLength);
+        _viewModel.Details.OnHexCaretMoved(hex.ByteAtTextIndex(HexView.CaretIndex));
     }
 }

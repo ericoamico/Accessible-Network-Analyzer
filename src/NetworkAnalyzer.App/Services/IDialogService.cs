@@ -17,6 +17,11 @@ public interface IDialogService
     /// <summary>Pergunta de confirmação com Sim e Não; a resposta padrão (Enter) é Não.</summary>
     bool Confirm(string title, string message);
 
+    /// <summary>Pede um texto ao usuário (p.ex. termo de pesquisa); retorna nulo se cancelado.</summary>
+    /// <param name="label">Rótulo do campo, com tecla de acesso (p.ex. "_Texto:").</param>
+    /// <param name="help">Texto de ajuda acessível do campo.</param>
+    string? PromptText(string title, string label, string help, string initialValue);
+
     /// <summary>Mostra o diálogo de escolha de interface e retorna as opções escolhidas, ou nulo se cancelado.</summary>
     CaptureOptions? ChooseCaptureInterface(CaptureOptions? previous);
 }

@@ -9,7 +9,8 @@
 - **Não usar `Insert` nem `CapsLock` como modificadores**: são as teclas de comando do NVDA e do Narrador.
 - **Evitar `Ctrl+Alt+…`**: no teclado ABNT2, `AltGr` equivale a `Ctrl+Alt`, e esses atalhos colidiriam com a digitação de caracteres (`/`, `?`, `°`, `ª`). Há um teste automatizado para isso.
 - Seguir convenções do Windows (F6, Ctrl+O, Ctrl+S, Ctrl+F, F3) e do Wireshark quando não houver conflito.
-- Todo comando também fica acessível pelo menu (Alt), com nome acessível, texto de ajuda e atalho anunciado.
+- Todo comando também fica acessível pelo menu (Alt), com nome acessível, texto de ajuda e atalho anunciado. Os menus são Arquivo, Editar, Captura, Navegar e Ajuda.
+- Comandos que dependem do painel (Ctrl+C, Shift+Right, Shift+Left) não são atalhos globais da janela: cada painel os trata, para não interferir no comportamento nativo das caixas de texto e dos diálogos. Toda cópia é confirmada por voz ("Campo copiado.").
 
 ## Gerais
 
@@ -30,9 +31,14 @@
 | Barra de status | Ctrl+4 | Disponível |
 | Primeiro e último pacote (na lista) | Ctrl+Home / Ctrl+End | Nativo do controle de tabela |
 | Expandir e recolher nó (na árvore) | Seta direita / seta esquerda | Nativo do controle de árvore |
-| Expandir e recolher todos os subnós | Shift+seta direita / Shift+seta esquerda | Planejado (Etapa 3) |
-| Ler o byte e o campo atuais (no hex) | Ctrl+Shift+B | Planejado (Etapa 3) |
-| Ler o resumo completo do pacote selecionado | Ctrl+Shift+R | Planejado (Etapa 3) |
+| Expandir o nó e todos os subnós (na árvore) | Shift+Right | Disponível |
+| Recolher o nó e todos os subnós (na árvore) | Shift+Left | Disponível |
+| Ler o byte e o campo atuais (no hex; em outros painéis, o byte do campo selecionado) | Ctrl+Shift+B | Disponível |
+| Ler o resumo completo do pacote selecionado | Ctrl+Shift+R | Disponível |
+
+Shift+Right e Shift+Left (Shift+seta direita e Shift+seta esquerda) só agem na árvore de detalhes; nos outros painéis as teclas mantêm o comportamento padrão (por exemplo, estender a seleção de texto no hexadecimal). Expansão e seleção da árvore são preservadas ao trocar de pacote: os mesmos protocolos e campos continuam abertos.
+
+Árvore e hexadecimal ficam sincronizados nos dois sentidos, sem roubar o foco: selecionar um campo na árvore destaca seus bytes no hexadecimal; mover o cursor no hexadecimal seleciona, em silêncio, o campo mais específico que contém o byte (use Ctrl+Shift+B para ouvi-lo).
 
 ## Captura
 
@@ -71,24 +77,26 @@ Os comandos de captura nunca ficam desabilitados: quando não podem agir, dizem 
 | Salvar como / salvar filtrados | Ctrl+Shift+S | Planejado (Etapa 5) |
 | Exportar pacotes selecionados ou resultados | Ctrl+Shift+X | Planejado (Etapa 5) |
 
-## Filtros e pesquisa
+## Filtros e pesquisa (menu Editar)
 
 | Ação | Atalho | Estado |
 |---|---|---|
 | Ir para a barra de filtro de exibição | Ctrl+L | Planejado (Etapa 4) |
 | Aplicar filtro (na barra de filtro) | Enter | Planejado (Etapa 4) |
 | Limpar filtro | Ctrl+Shift+L | Planejado (Etapa 4) |
-| Pesquisar pacotes | Ctrl+F | Planejado (Etapa 3) |
-| Próximo resultado | F3 | Planejado (Etapa 3) |
-| Resultado anterior | Shift+F3 | Planejado (Etapa 3) |
-| Ir para o pacote número… | Ctrl+G | Planejado (Etapa 3) |
+| Pesquisar pacotes (Origem, Destino, Protocolo e Info) | Ctrl+F | Disponível |
+| Próximo resultado | F3 | Disponível |
+| Resultado anterior | Shift+F3 | Disponível |
+| Ir para o pacote número… | Ctrl+G | Disponível |
 
-## Cópia
+A pesquisa começa no pacote selecionado e dá a volta na lista, avisando "A pesquisa recomeçou do início da lista". Sem resultado, a seleção não muda e o leitor de tela anuncia "Nenhum pacote contém …". F3 sem pesquisa anterior abre o diálogo de pesquisa. A pesquisa no conteúdo dos campos (filtros) chega na Etapa 4.
+
+## Cópia (menu Editar)
 
 | Ação | Atalho | Estado |
 |---|---|---|
-| Copiar a linha, o campo ou a seleção hex atual | Ctrl+C | Planejado (Etapa 3) |
-| Copiar o pacote completo como texto (colunas e árvore expandida) | Ctrl+Shift+C | Planejado (Etapa 3) |
+| Copiar a linha, o campo ou a seleção hex atual (conforme o painel com foco) | Ctrl+C | Disponível |
+| Copiar o pacote completo como texto (resumo e árvore completa) | Ctrl+Shift+C | Disponível |
 | Aplicar o campo selecionado como filtro (na árvore) | Ctrl+Shift+F | Planejado (Etapa 4) |
 
 ## Análise

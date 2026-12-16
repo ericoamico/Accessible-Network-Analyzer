@@ -7,12 +7,35 @@ namespace NetworkAnalyzer.App.Commands;
 public static class AppCommands
 {
     public static readonly CommandCategory File = new("file", "_Arquivo", 0);
-    public static readonly CommandCategory Capture = new("capture", "_Captura", 1);
-    public static readonly CommandCategory Navigate = new("navigate", "_Navegar", 2);
-    public static readonly CommandCategory Help = new("help", "Aj_uda", 3);
+    public static readonly CommandCategory Edit = new("edit", "_Editar", 1);
+    public static readonly CommandCategory Capture = new("capture", "_Captura", 2);
+    public static readonly CommandCategory Navigate = new("navigate", "_Navegar", 3);
+    public static readonly CommandCategory Help = new("help", "Aj_uda", 4);
 
     public static readonly CommandDefinition Exit = new(
         "file.exit", File, "Sai_r", "Fecha a aplicação.", "Alt+F4");
+
+    public static readonly CommandDefinition Copy = new(
+        "edit.copy", Edit, "_Copiar",
+        "Copia o item do painel atual: as colunas da linha na lista, o campo e o valor na árvore ou os bytes selecionados em hexadecimal.",
+        "Ctrl+C", PaneScoped: true);
+
+    public static readonly CommandDefinition CopyPacket = new(
+        "edit.copy-packet", Edit, "Copiar _pacote como texto",
+        "Copia o resumo do pacote selecionado e todos os seus campos, um por linha, com indentação por nível.", "Ctrl+Shift+C");
+
+    public static readonly CommandDefinition Find = new(
+        "edit.find", Edit, "Pe_squisar pacotes…",
+        "Procura um texto nas colunas Origem, Destino, Protocolo e Info, a partir do pacote selecionado.", "Ctrl+F");
+
+    public static readonly CommandDefinition FindNext = new(
+        "edit.find-next", Edit, "Próximo _resultado", "Procura o próximo pacote com o texto pesquisado.", "F3");
+
+    public static readonly CommandDefinition FindPrevious = new(
+        "edit.find-previous", Edit, "Resultado _anterior", "Procura o pacote anterior com o texto pesquisado.", "Shift+F3");
+
+    public static readonly CommandDefinition GoToPacket = new(
+        "edit.go-to", Edit, "_Ir para o pacote…", "Seleciona o pacote pelo número.", "Ctrl+G");
 
     public static readonly CommandDefinition ChooseInterface = new(
         "capture.choose-interface", Capture, "_Escolher interface e iniciar…",
@@ -52,19 +75,37 @@ public static class AppCommands
     public static readonly CommandDefinition FocusStatusBar = new(
         "navigate.status-bar", Navigate, "_Barra de status", "Move o foco para a barra de status.", "Ctrl+4");
 
+    public static readonly CommandDefinition ExpandSubtree = new(
+        "navigate.expand-subtree", Navigate, "E_xpandir todos os subnós",
+        "Na árvore de detalhes, expande o nó selecionado e todos os nós abaixo dele.", "Shift+Right", PaneScoped: true);
+
+    public static readonly CommandDefinition CollapseSubtree = new(
+        "navigate.collapse-subtree", Navigate, "Re_colher todos os subnós",
+        "Na árvore de detalhes, recolhe o nó selecionado e todos os nós abaixo dele.", "Shift+Left", PaneScoped: true);
+
+    public static readonly CommandDefinition ReadPacketSummary = new(
+        "navigate.read-packet", Navigate, "Ler _resumo do pacote",
+        "Lê o resumo completo do pacote selecionado: número, protocolo, endereços, informações, tamanho e tempo.", "Ctrl+Shift+R");
+
+    public static readonly CommandDefinition ReadCurrentByte = new(
+        "navigate.read-byte", Navigate, "Ler b_yte atual",
+        "Lê a posição e o valor do byte atual do hexadecimal e o campo a que ele pertence.", "Ctrl+Shift+B");
+
     public static readonly CommandDefinition ShowShortcuts = new(
         "help.shortcuts", Help, "_Atalhos de teclado", "Mostra a lista de atalhos de teclado disponíveis.", "F1");
 
     public static readonly CommandDefinition ShowAbout = new(
         "help.about", Help, "_Sobre o Accessible Network Analyzer", "Mostra a versão e informações da aplicação.", null);
 
-    public static IReadOnlyList<CommandCategory> Categories { get; } = [File, Capture, Navigate, Help];
+    public static IReadOnlyList<CommandCategory> Categories { get; } = [File, Edit, Capture, Navigate, Help];
 
     public static IReadOnlyList<CommandDefinition> All { get; } =
     [
         Exit,
+        Copy, CopyPacket, Find, FindNext, FindPrevious, GoToPacket,
         ChooseInterface, StartCapture, TogglePause, StopCapture, ReadCaptureStatus,
         NextPane, PreviousPane, FocusPacketList, FocusPacketDetails, FocusHexView, FocusStatusBar,
+        ExpandSubtree, CollapseSubtree, ReadPacketSummary, ReadCurrentByte,
         ShowShortcuts, ShowAbout,
     ];
 }

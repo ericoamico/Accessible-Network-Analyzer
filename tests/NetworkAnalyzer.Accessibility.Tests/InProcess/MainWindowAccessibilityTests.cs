@@ -123,7 +123,7 @@ public class MainWindowAccessibilityTests
         WithMainWindow(window =>
         {
             var headers = window.PacketList.Columns.Select(c => c.Header as string).ToList();
-            Assert.Equal(["Nº", "Tempo", "Tamanho", "Enlace"], headers);
+            Assert.Equal(["Nº", "Tempo", "Origem", "Destino", "Protocolo", "Tamanho", "Info"], headers);
             Assert.False(window.PacketList.CanUserSortColumns);
             Assert.NotNull(window.PacketList.ItemsSource);
             Assert.True(window.PacketList.IsReadOnly);
@@ -152,7 +152,7 @@ public class MainWindowAccessibilityTests
         WithMainWindow(window =>
         {
             var topLevel = window.MainMenu.Items.OfType<MenuItem>().ToList();
-            Assert.Equal(["Arquivo", "Captura", "Navegar", "Ajuda"], topLevel.Select(m => Peer(m).GetName()));
+            Assert.Equal(["Arquivo", "Editar", "Captura", "Navegar", "Ajuda"], topLevel.Select(m => Peer(m).GetName()));
 
             var items = topLevel.SelectMany(m => m.Items.OfType<MenuItem>()).ToList();
             Assert.Equal(AppCommands.All.Count, items.Count);

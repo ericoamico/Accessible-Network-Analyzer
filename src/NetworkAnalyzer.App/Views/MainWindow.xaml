@@ -53,6 +53,7 @@
                 Grid.Row="1"
                 TabIndex="1"
                 ItemsSource="{Binding Packets}"
+                SelectedItem="{Binding SelectedPacket, Mode=TwoWay}"
                 IsReadOnly="True"
                 AutoGenerateColumns="False"
                 CanUserSortColumns="False"
@@ -71,17 +72,19 @@
                 AutomationProperties.AutomationId="PacketList"
                 AutomationProperties.LabeledBy="{Binding ElementName=PacketListHeader}"
                 AutomationProperties.HelpText="Pacotes da captura atual. A lista cresce durante a captura sem mover a seleção.">
-        <!-- Origem, Destino, Protocolo e Informações chegam com a decodificação (Etapa 3). -->
         <DataGrid.RowStyle>
           <Style TargetType="DataGridRow">
             <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}" />
           </Style>
         </DataGrid.RowStyle>
         <DataGrid.Columns>
-          <DataGridTextColumn Header="Nº" Binding="{Binding Number, StringFormat=N0}" Width="90" />
-          <DataGridTextColumn Header="Tempo" Binding="{Binding Time}" Width="130" />
-          <DataGridTextColumn Header="Tamanho" Binding="{Binding Length, StringFormat=N0}" Width="100" />
-          <DataGridTextColumn Header="Enlace" Binding="{Binding LinkLayer}" Width="*" />
+          <DataGridTextColumn Header="Nº" Binding="{Binding Number, StringFormat=N0}" Width="80" />
+          <DataGridTextColumn Header="Tempo" Binding="{Binding Time}" Width="110" />
+          <DataGridTextColumn Header="Origem" Binding="{Binding Source}" Width="170" />
+          <DataGridTextColumn Header="Destino" Binding="{Binding Destination}" Width="170" />
+          <DataGridTextColumn Header="Protocolo" Binding="{Binding Protocol}" Width="90" />
+          <DataGridTextColumn Header="Tamanho" Binding="{Binding Length, StringFormat=N0}" Width="80" />
+          <DataGridTextColumn Header="Info" Binding="{Binding Info}" Width="*" />
         </DataGrid.Columns>
       </DataGrid>
 
@@ -98,12 +101,29 @@
 
         <DockPanel Grid.Column="0">
           <TextBlock x:Name="PacketDetailsHeader" DockPanel.Dock="Top" Text="Detalhes do pacote" FontWeight="SemiBold" Margin="0,2" />
+          <!-- Expansão e seleção ligadas aos ViewModels dos nós: o estado expandido é lembrado entre pacotes.
+               Sem virtualização: um item selecionado pelo ViewModel precisa existir na árvore visual para que o
+               foco do teclado e o leitor de tela cheguem a ele (um pacote tem no máximo algumas centenas de nós). -->
           <TreeView x:Name="PacketDetails"
                     TabIndex="2"
+                    ItemsSource="{Binding Details.Roots}"
                     AutomationProperties.Name="Detalhes do pacote"
                     AutomationProperties.AutomationId="PacketDetails"
                     AutomationProperties.LabeledBy="{Binding ElementName=PacketDetailsHeader}"
-                    AutomationProperties.HelpText="Nenhum pacote selecionado." />
+                    AutomationProperties.HelpText="{Binding Details.HelpText}">
+            <TreeView.ItemContainerStyle>
+              <Style TargetType="TreeViewItem">
+                <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+                <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
+                <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
+              </Style>
+            </TreeView.ItemContainerStyle>
+            <TreeView.ItemTemplate>
+              <HierarchicalDataTemplate DataType="{x:Type vm:DetailNodeViewModel}" ItemsSource="{Binding Children}">
+                <TextBlock Text="{Binding AccessibleName}" />
+              </HierarchicalDataTemplate>
+            </TreeView.ItemTemplate>
+          </TreeView>
         </DockPanel>
 
         <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
@@ -114,6 +134,7 @@
           <TextBlock x:Name="HexViewHeader" DockPanel.Dock="Top" Text="Hexadecimal" FontWeight="SemiBold" Margin="0,2" />
           <TextBox x:Name="HexView"
                    TabIndex="3"
+                   Text="{Binding Details.Hex.Text, Mode=OneWay}"
                    IsReadOnly="True"
                    IsReadOnlyCaretVisible="True"
                    IsInactiveSelectionHighlightEnabled="True"
@@ -125,7 +146,7 @@
                    AutomationProperties.Name="Hexadecimal"
                    AutomationProperties.AutomationId="HexView"
                    AutomationProperties.LabeledBy="{Binding ElementName=HexViewHeader}"
-                   AutomationProperties.HelpText="Nenhum pacote selecionado." />
+                   AutomationProperties.HelpText="{Binding Details.HexHelpText}" />
         </DockPanel>
       </Grid>
     </Grid>
