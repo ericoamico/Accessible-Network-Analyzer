@@ -74,7 +74,14 @@ public class SpillPacketStoreTests
         }
 
         store.Flush();
-        var copy = await File.ReadAllBytesAsync(store.FilePath, TestContext.Current.CancellationToken);
+        // O armazenamento mantém o arquivo aberto para escrita: no Windows, a leitura precisa compartilhar escrita.
+        byte[] copy;
+        await using (var file = new FileStream(store.FilePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+        {
+            copy = new byte[file.Length];
+            await file.ReadExactlyAsync(copy, TestContext.Current.CancellationToken);
+        }
+
         await store.DisposeAsync();
 
         var frames = await ReadHelper.ReadAllAsync(copy);
