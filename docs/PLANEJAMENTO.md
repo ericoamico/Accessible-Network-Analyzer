@@ -654,6 +654,13 @@ Cada etapa termina com: **código compilável, testes passando, documento de dec
 - Hex view (`TextBox`), associação byte↔campo nos dois sentidos e cópia (hex, texto e "campo: valor").
 - Testes com oráculo PacketDotNet e casos truncados ou malformados.
 
+**Implementado:** ver [ADR-0008](adr/0008-motor-de-dissecacao-implementacao.md) e [ADR-0009](adr/0009-acessibilidade-da-inspecao.md). Diferenças em relação ao plano:
+- O `DissectionContext` é uma classe reutilizável por thread, não um `ref struct`.
+- Além dos protocolos previstos, entraram VLAN 802.1Q, Raw IP e Linux SLL/SLL2.
+- Entraram também a pesquisa nas colunas (Ctrl+F, F3, Shift+F3), "ir para o pacote" (Ctrl+G) e a leitura do resumo (Ctrl+Shift+R) e do byte atual (Ctrl+Shift+B), no novo menu Editar.
+- Números de sequência TCP relativos e remontagem de fluxos ficam para a Etapa 6. A ordenação por coluna fica para a Etapa 4.
+- A validação com NVDA e Narrador está no [roteiro manual da Etapa 3](acessibilidade/roteiro-etapa-3.md).
+
 ### Etapa 4 — Filtros
 
 - Compilador de filtros de exibição (lexer, parser, *binder*, tipos e *delegate*) e diagnósticos com posição e sugestões.

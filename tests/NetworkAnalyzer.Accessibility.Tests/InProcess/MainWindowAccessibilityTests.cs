@@ -176,9 +176,27 @@ public class MainWindowAccessibilityTests
                 .Select(b => ((System.Windows.Input.KeyGesture)b.Gesture).DisplayString)
                 .ToHashSet(StringComparer.Ordinal);
 
-            foreach (var gesture in AppCommands.All.Select(c => c.Gesture).OfType<string>())
+            foreach (var command in AppCommands.All.Where(c => c.Gesture is not null))
             {
-                Assert.Contains(gesture, bound);
+                if (command.PaneScoped)
+                {
+                    // Ctrl+C e Shift+setas são tratados por cada painel; um atalho global quebraria a cópia e a
+                    // seleção de texto nativas das caixas de texto.
+                    Assert.DoesNotContain(command.Gesture!, bound);
+                }
+                else
+                {
+                    Assert.Contains(command.Gesture!, bound);
+                }
+            }
+
+            // Cada painel com conteúdo copiável trata Ctrl+C (ApplicationCommands.Copy) por conta própria.
+            Control[] copyPanes = [window.PacketList, window.PacketDetails, window.HexView, window.StatusText];
+            foreach (var pane in copyPanes)
+            {
+                Assert.Contains(
+                    pane.CommandBindings.OfType<System.Windows.Input.CommandBinding>(),
+                    b => b.Command == System.Windows.Input.ApplicationCommands.Copy);
             }
         });
     }

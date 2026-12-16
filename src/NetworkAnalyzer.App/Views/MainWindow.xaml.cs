@@ -84,10 +84,11 @@ public partial class MainWindow : Window
         TrackPane(StatusText, MainPane.Status);
 
         // Ctrl+C em cada painel copia o item do painel. A associação local tem precedência sobre a cópia nativa
-        // da tabela (que copiaria células soltas) e da caixa de texto (que copiaria deslocamentos e ASCII).
+        // da tabela (que copiaria células soltas) e da caixa de texto (que copiaria deslocamentos e ASCII, ou nada sem seleção no status).
         BindCopy(PacketList, MainPane.PacketList);
         BindCopy(PacketDetails, MainPane.PacketDetails);
         BindCopy(HexView, MainPane.HexView);
+        BindCopy(StatusText, MainPane.Status);
 
         // Shift+setas só na árvore: nos demais controles essas teclas mantêm o comportamento nativo (seleção de texto).
         PacketDetails.PreviewKeyDown += OnDetailsPreviewKeyDown;

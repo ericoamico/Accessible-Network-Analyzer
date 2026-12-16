@@ -12,6 +12,7 @@
     <File Path="docs/adr/README.md" />
     <File Path="docs/acessibilidade/roteiro-etapa-1.md" />
     <File Path="docs/acessibilidade/roteiro-etapa-2.md" />
+    <File Path="docs/acessibilidade/roteiro-etapa-3.md" />
   </Folder>
   <Folder Name="/.github/">
     <File Path=".github/workflows/ci.yml" />

@@ -4,12 +4,21 @@ Analisador de tráfego de rede para Windows (C#, .NET 10, WPF) com recursos insp
 
 ## Estado
 
-**Etapas 1 (fundação) e 2 (captura) concluídas.** A aplicação captura tráfego ao vivo via Npcap, com escolha acessível de interface e filtro de captura (BPF), pausa, parada e estatísticas de descarte. A lista de pacotes cresce durante a captura sem roubar o foco. Também é possível reproduzir um arquivo PCAP/PCAPNG como se fosse uma captura. Decodificação de protocolos, filtros de exibição e abertura e gravação de arquivos chegam nas próximas etapas. Veja o [roadmap](docs/PLANEJAMENTO.md#8-roadmap-de-implementação).
+**Etapas 1 (fundação), 2 (captura) e 3 (inspeção) concluídas.** A aplicação captura tráfego ao vivo via Npcap, com escolha acessível de interface e filtro de captura (BPF), pausa, parada e estatísticas de descarte. A lista de pacotes cresce durante a captura sem roubar o foco. Também é possível reproduzir um arquivo PCAP/PCAPNG como se fosse uma captura.
+
+Os pacotes são decodificados por um motor próprio. Ele cobre Ethernet, VLAN, loopback, ARP, IPv4, IPv6, ICMP, ICMPv6, UDP, TCP, DNS, DHCP, HTTP/1.x e TLS.
+
+- A lista mostra origem, destino, protocolo e Info, e cada linha é lida por completo pelo leitor de tela.
+- A árvore de detalhes preserva os nós abertos entre pacotes.
+- A árvore e o painel hexadecimal ficam sincronizados sem roubar o foco.
+- Também há cópia, pesquisa e "ir para o pacote".
+
+Filtros de exibição e abertura e gravação de arquivos chegam nas próximas etapas. Veja o [roadmap](docs/PLANEJAMENTO.md#8-roadmap-de-implementação).
 
 - [Planejamento arquitetural](docs/PLANEJAMENTO.md)
 - [Decisões arquiteturais (ADRs)](docs/adr/README.md)
 - [Atalhos de teclado](docs/ATALHOS.md)
-- Roteiros de teste manual com NVDA e Narrador: [Etapa 1](docs/acessibilidade/roteiro-etapa-1.md), [Etapa 2](docs/acessibilidade/roteiro-etapa-2.md)
+- Roteiros de teste manual com NVDA e Narrador: [Etapa 1](docs/acessibilidade/roteiro-etapa-1.md), [Etapa 2](docs/acessibilidade/roteiro-etapa-2.md), [Etapa 3](docs/acessibilidade/roteiro-etapa-3.md)
 
 ## Requisitos
 
@@ -67,7 +76,7 @@ dotnet test --project tests/NetworkAnalyzer.Accessibility.Tests --filter-trait "
 src/
   NetworkAnalyzer.Core            contratos e modelos de domínio (sem dependências)
   NetworkAnalyzer.Capture         Npcap/SharpPcap e reprodução de arquivos
-  NetworkAnalyzer.Decoding        dissectors gerenciados (Etapa 3)
+  NetworkAnalyzer.Decoding        motor de dissecação e protocolos
   NetworkAnalyzer.Filtering       filtros de exibição (Etapa 4)
   NetworkAnalyzer.Analysis        conversações, endpoints, estatísticas, fluxos (Etapa 6)
   NetworkAnalyzer.Storage         configurações (SQLite), PCAP/PCAPNG, armazenamento de pacotes

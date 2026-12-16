@@ -15,6 +15,6 @@ A interface precisa associar cada campo decodificado aos seus bytes (visualizaç
 ## Consequências
 
 - O Core define apenas o contrato do motor (`IPacketDissector`, `IFieldRegistry`, `ProtocolTree`, `FieldDefinition`, `FieldValue`, `PacketSummary`).
-- O contrato de *plug-in* por protocolo (`IProtocolDissector`) e o `DissectionContext` (um `ref struct`) ficam em `NetworkAnalyzer.Decoding`, porque são detalhes do motor gerenciado. Isso refina o esboço do planejamento, que os listava no Core.
+- O contrato de *plug-in* por protocolo (`IProtocolDissector`) e o `DissectionContext` ficam em `NetworkAnalyzer.Decoding`, porque são detalhes do motor gerenciado. Isso refina o esboço do planejamento, que os listava no Core. O contexto acabou sendo uma classe reutilizável, não um `ref struct` (ver [ADR-0008](0008-motor-de-dissecacao-implementacao.md)).
 - O `PacketSummary` é um `struct` sem textos, e a coluna Info é gerada sob demanda (`DescribeInfo`), para o caminho quente não alocar *strings*.
 - A cobertura de protocolos cresce por implementação própria, e cada protocolo exige testes com valores conhecidos.

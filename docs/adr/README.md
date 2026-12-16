@@ -11,3 +11,5 @@ Cada decisão relevante fica registrada em um arquivo numerado, com contexto, de
 | [0005](0005-acessibilidade-fundacao.md) | Fundação de acessibilidade da interface | Aceita |
 | [0006](0006-pipeline-de-captura.md) | Pipeline de captura, armazenamento em spill e reprodução | Aceita |
 | [0007](0007-acessibilidade-durante-a-captura.md) | Acessibilidade durante a captura | Aceita |
+| [0008](0008-motor-de-dissecacao-implementacao.md) | Implementação do motor de dissecação | Aceita |
+| [0009](0009-acessibilidade-da-inspecao.md) | Acessibilidade da inspeção de pacotes | Aceita |
