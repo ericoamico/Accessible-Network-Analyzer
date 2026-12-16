@@ -15,12 +15,22 @@ public interface IPacketDissector
     /// <summary>Texto da coluna Info (p.ex. "Consulta padrão 0x1a2b A exemplo.com"). Gerado sob demanda para linhas visíveis.</summary>
     string DescribeInfo(in FrameView frame);
 
+    /// <summary>
+    /// Resumo, protocolo exibido e Info em uma única passagem: tudo o que uma linha da lista de pacotes mostra.
+    /// </summary>
+    PacketDescription Describe(in FrameView frame);
+
     /// <summary>Extrai apenas os campos de <paramref name="interest"/> para avaliação de filtros.</summary>
     void ExtractFields(in FrameView frame, FieldInterest interest, IFieldSink sink);
 
     /// <summary>Árvore completa de detalhes do pacote. Chamado sob demanda para o pacote selecionado.</summary>
     ProtocolTree Dissect(in FrameView frame);
 }
+
+/// <summary>Conteúdo das colunas de um pacote.</summary>
+/// <param name="Protocol">Nome curto do protocolo mais alto que não é apenas conteúdo (p.ex. "DNS", "TCP").</param>
+/// <param name="Info">Texto da coluna Info.</param>
+public readonly record struct PacketDescription(PacketSummary Summary, string Protocol, string Info);
 
 /// <summary>Catálogo de protocolos e campos conhecidos pelo motor de dissecação.</summary>
 public interface IFieldRegistry

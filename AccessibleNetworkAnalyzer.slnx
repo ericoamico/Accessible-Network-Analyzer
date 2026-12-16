@@ -30,6 +30,7 @@
     <Project Path="tests/NetworkAnalyzer.Core.Tests/NetworkAnalyzer.Core.Tests.csproj" />
     <Project Path="tests/NetworkAnalyzer.Storage.Tests/NetworkAnalyzer.Storage.Tests.csproj" />
     <Project Path="tests/NetworkAnalyzer.Capture.Tests/NetworkAnalyzer.Capture.Tests.csproj" />
+    <Project Path="tests/NetworkAnalyzer.Decoding.Tests/NetworkAnalyzer.Decoding.Tests.csproj" />
     <Project Path="tests/NetworkAnalyzer.Infrastructure.Tests/NetworkAnalyzer.Infrastructure.Tests.csproj" />
     <Project Path="tests/NetworkAnalyzer.Architecture.Tests/NetworkAnalyzer.Architecture.Tests.csproj" />
     <Project Path="tests/NetworkAnalyzer.App.Tests/NetworkAnalyzer.App.Tests.csproj" />

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>NetworkAnalyzer.Decoding.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <!-- Oráculo de testes: o PacketDotNet monta e interpreta pacotes de forma independente do nosso motor. -->
+    <PackageReference Include="PacketDotNet" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\NetworkAnalyzer.Decoding\NetworkAnalyzer.Decoding.csproj" />
+  </ItemGroup>
+</Project>
