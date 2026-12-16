@@ -4,6 +4,7 @@ using Microsoft.Win32;
 using NetworkAnalyzer.Capture.LibPcap;
 using NetworkAnalyzer.Core.Capture;
 using SharpPcap;
+using SharpPcap.LibPcap;
 
 namespace NetworkAnalyzer.Capture.Environment;
 
@@ -31,15 +32,24 @@ internal sealed class CaptureEnvironmentProbe(ILogger<CaptureEnvironmentProbe> l
 
     private string? TryGetLibraryVersion()
     {
+        // Pcap.Version engole qualquer falha (inclusive a ausência da wpcap.dll) e devolve um texto explicativo,
+        // por isso a presença da biblioteca é verificada por uma chamada nativa real que não exige privilégios.
         try
         {
-            return Pcap.Version;
+            _ = PcapInterface.GetAllPcapInterfaces();
         }
         catch (Exception ex) when (SharpPcapBackend.IsNativeLibraryFailure(ex))
         {
             logger.LogWarning("Biblioteca de captura indisponível: {Message}", ex.Message);
             return null;
         }
+        catch (PcapException ex)
+        {
+            // A biblioteca carregou; a enumeração falhou por outro motivo (tratado ao listar as interfaces).
+            logger.LogDebug(ex, "A enumeração de interfaces falhou durante a verificação do ambiente.");
+        }
+
+        return Pcap.Version;
     }
 
     [SupportedOSPlatform("windows")]
