@@ -1,0 +1,36 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
+    <File Path="README.md" />
+  </Folder>
+  <Folder Name="/docs/">
+    <File Path="docs/PLANEJAMENTO.md" />
+    <File Path="docs/ATALHOS.md" />
+    <File Path="docs/adr/README.md" />
+    <File Path="docs/acessibilidade/roteiro-etapa-1.md" />
+  </Folder>
+  <Folder Name="/.github/">
+    <File Path=".github/workflows/ci.yml" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/NetworkAnalyzer.Core/NetworkAnalyzer.Core.csproj" />
+    <Project Path="src/NetworkAnalyzer.Capture/NetworkAnalyzer.Capture.csproj" />
+    <Project Path="src/NetworkAnalyzer.Decoding/NetworkAnalyzer.Decoding.csproj" />
+    <Project Path="src/NetworkAnalyzer.Filtering/NetworkAnalyzer.Filtering.csproj" />
+    <Project Path="src/NetworkAnalyzer.Analysis/NetworkAnalyzer.Analysis.csproj" />
+    <Project Path="src/NetworkAnalyzer.Storage/NetworkAnalyzer.Storage.csproj" />
+    <Project Path="src/NetworkAnalyzer.Infrastructure/NetworkAnalyzer.Infrastructure.csproj" />
+    <Project Path="src/NetworkAnalyzer.App/NetworkAnalyzer.App.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/NetworkAnalyzer.Core.Tests/NetworkAnalyzer.Core.Tests.csproj" />
+    <Project Path="tests/NetworkAnalyzer.Storage.Tests/NetworkAnalyzer.Storage.Tests.csproj" />
+    <Project Path="tests/NetworkAnalyzer.Infrastructure.Tests/NetworkAnalyzer.Infrastructure.Tests.csproj" />
+    <Project Path="tests/NetworkAnalyzer.Architecture.Tests/NetworkAnalyzer.Architecture.Tests.csproj" />
+    <Project Path="tests/NetworkAnalyzer.App.Tests/NetworkAnalyzer.App.Tests.csproj" />
+    <Project Path="tests/NetworkAnalyzer.Accessibility.Tests/NetworkAnalyzer.Accessibility.Tests.csproj" />
+  </Folder>
+</Solution>

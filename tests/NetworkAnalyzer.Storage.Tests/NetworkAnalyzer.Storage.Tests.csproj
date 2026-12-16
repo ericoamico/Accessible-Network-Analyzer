@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>NetworkAnalyzer.Storage.Tests</RootNamespace>
+
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\NetworkAnalyzer.Storage\NetworkAnalyzer.Storage.csproj" />
+  </ItemGroup>
+</Project>

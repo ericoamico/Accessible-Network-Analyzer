@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>NetworkAnalyzer.App</RootNamespace>
+    <AssemblyName>NetworkAnalyzer.App</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AssemblyTitle>Accessible Network Analyzer</AssemblyTitle>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\NetworkAnalyzer.Core\NetworkAnalyzer.Core.csproj" />
+    <ProjectReference Include="..\NetworkAnalyzer.Capture\NetworkAnalyzer.Capture.csproj" />
+    <ProjectReference Include="..\NetworkAnalyzer.Decoding\NetworkAnalyzer.Decoding.csproj" />
+    <ProjectReference Include="..\NetworkAnalyzer.Filtering\NetworkAnalyzer.Filtering.csproj" />
+    <ProjectReference Include="..\NetworkAnalyzer.Analysis\NetworkAnalyzer.Analysis.csproj" />
+    <ProjectReference Include="..\NetworkAnalyzer.Storage\NetworkAnalyzer.Storage.csproj" />
+    <ProjectReference Include="..\NetworkAnalyzer.Infrastructure\NetworkAnalyzer.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <PackageReference Include="Microsoft.Extensions.Logging" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Debug" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="NetworkAnalyzer.App.Tests" />
+    <InternalsVisibleTo Include="NetworkAnalyzer.Accessibility.Tests" />
+  </ItemGroup>
+</Project>

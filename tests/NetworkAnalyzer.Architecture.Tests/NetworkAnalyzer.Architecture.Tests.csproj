@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>NetworkAnalyzer.Architecture.Tests</RootNamespace>
+
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\NetworkAnalyzer.Core\NetworkAnalyzer.Core.csproj" />
+    <ProjectReference Include="..\..\src\NetworkAnalyzer.Capture\NetworkAnalyzer.Capture.csproj" />
+    <ProjectReference Include="..\..\src\NetworkAnalyzer.Decoding\NetworkAnalyzer.Decoding.csproj" />
+    <ProjectReference Include="..\..\src\NetworkAnalyzer.Filtering\NetworkAnalyzer.Filtering.csproj" />
+    <ProjectReference Include="..\..\src\NetworkAnalyzer.Analysis\NetworkAnalyzer.Analysis.csproj" />
+    <ProjectReference Include="..\..\src\NetworkAnalyzer.Storage\NetworkAnalyzer.Storage.csproj" />
+    <ProjectReference Include="..\..\src\NetworkAnalyzer.Infrastructure\NetworkAnalyzer.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

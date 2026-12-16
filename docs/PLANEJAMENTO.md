@@ -1,6 +1,7 @@
 # Accessible Network Analyzer — Planejamento Arquitetural
 
-> Status: **proposta para validação** (nenhum código de produção foi escrito ainda).
+> Status: **aprovado em 2026-12-16** (decisões D1–D7). Etapa 1 (fundação) implementada.
+> Refinamentos feitos durante a implementação estão registrados nas [ADRs](adr/README.md).
 > Data: 2026-12-16
 > Escopo: este documento cobre os oito itens pedidos na seção 11 dos requisitos: análise, riscos, arquitetura, dependências, motor de captura e decodificação, diretórios, contratos e roadmap.
 
@@ -210,7 +211,7 @@ Versões verificadas no nuget.org em 2026-12-16. O *target* é **.NET 10 (LTS, s
 | **Serilog.Extensions.Logging** + **Serilog.Sinks.File** | 10.x / 8.0.0 | Apache-2.0 | Infrastructure | O MEL não tem *provider* de arquivo. Serilog é o padrão de fato, com arquivo rotativo e escrita assíncrona. Alternativa: escrever um *provider* próprio (~200 linhas), com menos dependências e mais código para manter. **Recomendo Serilog.** Logs nunca incluem *payload* de pacotes (privacidade). |
 | **Microsoft.Data.Sqlite** | 10.0.x | MIT | Storage | Exigido para configurações e metadados. ADO.NET direto, **sem EF Core**: o modelo é pequeno (configurações, arquivos recentes, atalhos, layouts de coluna, perfis de filtro), e o EF Core traria dezenas de assemblies sem ganho. Migrações por `PRAGMA user_version`. |
 | **CommunityToolkit.Mvvm** | 8.4.2 | MIT | App | *Source generators* para `ObservableProperty` e `RelayCommand`, e `AsyncRelayCommand` com cancelamento e estado `IsRunning`. Reduz muito código repetitivo e erros de `PropertyChanged`. Mantido pela .NET Foundation. **A validar** (alternativa: ~250 linhas próprias). |
-| **xunit.v3** + `xunit.runner.visualstudio` + `Microsoft.NET.Test.Sdk` | 4.x | Apache-2.0 | testes | Exigido. |
+| **xunit.v3** | 4.0.4 | Apache-2.0 | testes | Exigido. Executado pela Microsoft.Testing.Platform (ver ADR-0003); `Microsoft.NET.Test.Sdk` e `xunit.runner.visualstudio` deixaram de ser necessários. |
 | **FlaUI.UIA3** | 5.0.0 | MIT | Accessibility.Tests | Dirige a aplicação real via UI Automation (o mesmo canal do NVDA e do Narrador) para testar nomes, papéis, estados, ordem de foco e navegação por teclado. Só nos testes. |
 
 **Descartados de propósito:** EF Core (excesso para o modelo de configurações), Microsoft.Extensions.Hosting (o ciclo de vida do WPF basta, e não há *hosted services*), bibliotecas de CSV (RFC 4180 é trivial de escrever corretamente), Newtonsoft.Json (`System.Text.Json` é nativo), bibliotecas de controles de terceiros (risco de acessibilidade ruim).
@@ -452,6 +453,7 @@ public interface IPacketDissector
 }
 
 /// Um protocolo. Registrado via DI; ligado por tabelas de despacho (ethertype, ip.proto, porta...).
+/// Refinamento (ADR-0001): este contrato fica em NetworkAnalyzer.Decoding, não no Core.
 public interface IProtocolDissector
 {
     ProtocolDescriptor Protocol { get; }                 // id "tcp", nome "Transmission Control Protocol"
@@ -479,9 +481,14 @@ public sealed class ProtocolTreeNode
     public string AccessibleName => $"{Label}: {DisplayValue}";
 }
 
-public sealed record PacketSummary(
-    string Protocol, string Source, string Destination, string Info,
-    int? SourcePort, int? DestinationPort, ConversationKey? Conversation);
+// Refinamento (ADR-0001): PacketSummary é um struct sem textos; a coluna Info vem de
+// IPacketDissector.DescribeInfo, gerada sob demanda para as linhas visíveis.
+public readonly record struct PacketSummary(
+    ProtocolPath Protocols,
+    EndpointAddress LinkSource, EndpointAddress LinkDestination,
+    EndpointAddress NetworkSource, EndpointAddress NetworkDestination,
+    TransportProtocol Transport, ushort SourcePort, ushort DestinationPort,
+    PacketRecordFlags Flags);
 
 public interface IFieldRegistry
 {
@@ -670,9 +677,9 @@ Cada etapa termina com: **código compilável, testes passando, documento de dec
 
 ---
 
-## 9. Decisões que precisam da sua validação
+## 9. Decisões validadas
 
-| # | Decisão | Recomendação | Alternativa |
+| # | Decisão | Aprovada | Alternativa descartada |
 |---|---|---|---|
 | D1 | Motor de dissecação | **Dissectors próprios *span-based*; PacketDotNet só como oráculo de testes; TShark opcional no futuro** | PacketDotNet em produção para L2–L4 |
 | D2 | Leitura e gravação PCAP/PCAPNG | **Implementação gerenciada própria** (sem Npcap, acesso aleatório) | Usar SharpPcap/libpcap para arquivos |

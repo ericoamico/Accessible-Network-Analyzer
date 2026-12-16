@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "claude/**"]
+  pull_request:
+
+env:
+  DOTNET_NOLOGO: "1"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  TESTINGPLATFORM_TELEMETRY_OPTOUT: "1"
+
+jobs:
+  libraries-linux:
+    name: Bibliotecas (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Build (inclui compilação do WPF com EnableWindowsTargeting)
+        run: dotnet build AccessibleNetworkAnalyzer.slnx -c Release
+      - name: Testes de bibliotecas
+        run: |
+          for project in Core Storage Infrastructure Architecture; do
+            dotnet test --project "tests/NetworkAnalyzer.$project.Tests" -c Release --no-build
+          done
+
+  windows:
+    name: Solução completa (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Build
+        run: dotnet build AccessibleNetworkAnalyzer.slnx -c Release
+      - name: Testes unitários, de arquitetura e de ViewModels
+        shell: pwsh
+        run: |
+          foreach ($project in 'Core','Storage','Infrastructure','Architecture','App') {
+            dotnet test --project "tests/NetworkAnalyzer.$project.Tests" -c Release --no-build
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+      - name: Testes de acessibilidade (UI Automation no processo)
+        run: dotnet test --project tests/NetworkAnalyzer.Accessibility.Tests -c Release --no-build --filter-not-trait "Category=UI"
+      - name: Testes de acessibilidade ponta a ponta (FlaUI, teclado real)
+        run: dotnet test --project tests/NetworkAnalyzer.Accessibility.Tests -c Release --no-build --filter-trait "Category=UI"

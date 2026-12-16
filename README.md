@@ -2,18 +2,71 @@
 
 Analisador de tráfego de rede para Windows (C#, .NET 10, WPF) com recursos inspirados no Wireshark: captura via Npcap, decodificação de protocolos, filtros, conversações, estatísticas e fluxos TCP. A interface é projetada desde o início para ser plenamente utilizável com leitores de tela (NVDA e Narrador do Windows).
 
-## Status
+## Estado
 
-Fase de planejamento. Veja:
+**Etapa 1 (fundação arquitetural) concluída.** A aplicação abre uma janela principal acessível, com painéis navegáveis por teclado, menus e diálogo de atalhos. Captura, decodificação, filtros e arquivos chegam nas próximas etapas. Veja o [roadmap](docs/PLANEJAMENTO.md#8-roadmap-de-implementação).
 
 - [Planejamento arquitetural](docs/PLANEJAMENTO.md)
+- [Decisões arquiteturais (ADRs)](docs/adr/README.md)
 - [Atalhos de teclado](docs/ATALHOS.md)
+- [Roteiro de teste manual com NVDA e Narrador: Etapa 1](docs/acessibilidade/roteiro-etapa-1.md)
 
-## Requisitos (previstos)
+## Requisitos
 
-- Windows 10/11 x64
-- [Npcap](https://npcap.com/) para captura ao vivo (não é necessário para abrir arquivos PCAP/PCAPNG)
+- Windows 10 ou 11 x64 para executar a aplicação
+- [SDK .NET 10](https://dotnet.microsoft.com/download/dotnet/10.0) para compilar
+- [Npcap](https://npcap.com/) para captura ao vivo, a partir da Etapa 2. Não é necessário para abrir arquivos PCAP/PCAPNG.
+
+## Compilar e executar
+
+```bash
+dotnet build AccessibleNetworkAnalyzer.slnx
+```
+
+```bash
+dotnet run --project src/NetworkAnalyzer.App
+```
+
+Configurações e logs ficam em `%LOCALAPPDATA%\AccessibleNetworkAnalyzer`. Para usar outro diretório (por exemplo, em uma instalação portátil), defina a variável de ambiente `ACCESSIBLE_NETWORK_ANALYZER_DATA_DIR`.
+
+## Testes
+
+Os testes usam xUnit v3 com a Microsoft.Testing.Platform. Para rodar um projeto:
+
+```bash
+dotnet test --project tests/NetworkAnalyzer.Core.Tests
+```
+
+| Projeto | Conteúdo | Plataforma |
+|---|---|---|
+| `NetworkAnalyzer.Core.Tests` | Modelos de domínio e contratos | Qualquer |
+| `NetworkAnalyzer.Storage.Tests` | Configurações em SQLite (migração, recuperação de arquivo corrompido, concorrência) | Qualquer |
+| `NetworkAnalyzer.Infrastructure.Tests` | Caminhos, diretório temporário de sessão e logging | Qualquer |
+| `NetworkAnalyzer.Architecture.Tests` | Regras de dependência entre projetos | Qualquer |
+| `NetworkAnalyzer.App.Tests` | Catálogo de comandos, atalhos, ViewModels e políticas de acessibilidade | Windows |
+| `NetworkAnalyzer.Accessibility.Tests` | UI Automation no próprio processo e testes de teclado com FlaUI (`Category=UI`) | Windows, sessão interativa |
+
+Os testes de teclado de ponta a ponta exigem a aplicação compilada na mesma configuração e uma área de trabalho interativa:
+
+```bash
+dotnet test --project tests/NetworkAnalyzer.Accessibility.Tests --filter-trait "Category=UI"
+```
+
+## Estrutura
+
+```
+src/
+  NetworkAnalyzer.Core            contratos e modelos de domínio (sem dependências)
+  NetworkAnalyzer.Capture         Npcap/SharpPcap (Etapa 2)
+  NetworkAnalyzer.Decoding        dissectors gerenciados (Etapa 3)
+  NetworkAnalyzer.Filtering       filtros de exibição (Etapa 4)
+  NetworkAnalyzer.Analysis        conversações, endpoints, estatísticas, fluxos (Etapa 6)
+  NetworkAnalyzer.Storage         configurações (SQLite); PCAP/PCAPNG (Etapa 5)
+  NetworkAnalyzer.Infrastructure  caminhos, temporários, logging, orquestração
+  NetworkAnalyzer.App             WPF/MVVM, acessibilidade, composição de DI
+tests/
+```
 
 ## Uso responsável
 
-Capture apenas tráfego de redes nas quais você tem autorização para monitorar.
+Capture apenas tráfego de redes nas quais você tem autorização para monitorar. A aplicação não injeta nem modifica tráfego.
