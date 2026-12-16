@@ -123,7 +123,9 @@ public class MainWindowAccessibilityTests
         WithMainWindow(window =>
         {
             var headers = window.PacketList.Columns.Select(c => c.Header as string).ToList();
-            Assert.Equal(["Nº", "Tempo", "Origem", "Destino", "Protocolo", "Tamanho", "Informações"], headers);
+            Assert.Equal(["Nº", "Tempo", "Tamanho", "Enlace"], headers);
+            Assert.False(window.PacketList.CanUserSortColumns);
+            Assert.NotNull(window.PacketList.ItemsSource);
             Assert.True(window.PacketList.IsReadOnly);
             Assert.True(VirtualizingPanel.GetIsVirtualizing(window.PacketList));
             Assert.Equal(VirtualizationMode.Recycling, VirtualizingPanel.GetVirtualizationMode(window.PacketList));

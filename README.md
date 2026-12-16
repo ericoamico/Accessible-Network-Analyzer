@@ -4,18 +4,18 @@ Analisador de tráfego de rede para Windows (C#, .NET 10, WPF) com recursos insp
 
 ## Estado
 
-**Etapa 1 (fundação arquitetural) concluída.** A aplicação abre uma janela principal acessível, com painéis navegáveis por teclado, menus e diálogo de atalhos. Captura, decodificação, filtros e arquivos chegam nas próximas etapas. Veja o [roadmap](docs/PLANEJAMENTO.md#8-roadmap-de-implementação).
+**Etapas 1 (fundação) e 2 (captura) concluídas.** A aplicação captura tráfego ao vivo via Npcap, com escolha acessível de interface e filtro de captura (BPF), pausa, parada e estatísticas de descarte. A lista de pacotes cresce durante a captura sem roubar o foco. Também é possível reproduzir um arquivo PCAP/PCAPNG como se fosse uma captura. Decodificação de protocolos, filtros de exibição e abertura e gravação de arquivos chegam nas próximas etapas. Veja o [roadmap](docs/PLANEJAMENTO.md#8-roadmap-de-implementação).
 
 - [Planejamento arquitetural](docs/PLANEJAMENTO.md)
 - [Decisões arquiteturais (ADRs)](docs/adr/README.md)
 - [Atalhos de teclado](docs/ATALHOS.md)
-- [Roteiro de teste manual com NVDA e Narrador: Etapa 1](docs/acessibilidade/roteiro-etapa-1.md)
+- Roteiros de teste manual com NVDA e Narrador: [Etapa 1](docs/acessibilidade/roteiro-etapa-1.md), [Etapa 2](docs/acessibilidade/roteiro-etapa-2.md)
 
 ## Requisitos
 
 - Windows 10 ou 11 x64 para executar a aplicação
 - [SDK .NET 10](https://dotnet.microsoft.com/download/dotnet/10.0) para compilar
-- [Npcap](https://npcap.com/) para captura ao vivo, a partir da Etapa 2. Não é necessário para abrir arquivos PCAP/PCAPNG.
+- [Npcap](https://npcap.com/) para captura ao vivo. Não é necessário para reproduzir ou abrir arquivos PCAP/PCAPNG. A aplicação não pede privilégios de administrador: se o Npcap estiver configurado como "somente administradores", ela explica o que fazer.
 
 ## Compilar e executar
 
@@ -26,6 +26,14 @@ dotnet build AccessibleNetworkAnalyzer.slnx
 ```bash
 dotnet run --project src/NetworkAnalyzer.App
 ```
+
+Para reproduzir um arquivo de captura como se fosse uma captura ao vivo (útil para testes de carga e de acessibilidade, sem precisar de Npcap):
+
+```bash
+dotnet run --project src/NetworkAnalyzer.App -- --replay caminho/para/captura.pcapng --replay-rate 5000 --replay-loop
+```
+
+Sem `--replay-rate`, os intervalos originais do arquivo são respeitados. Os pacotes recebem o horário do momento da reprodução.
 
 Configurações e logs ficam em `%LOCALAPPDATA%\AccessibleNetworkAnalyzer`. Para usar outro diretório (por exemplo, em uma instalação portátil), defina a variável de ambiente `ACCESSIBLE_NETWORK_ANALYZER_DATA_DIR`.
 
@@ -40,8 +48,9 @@ dotnet test --project tests/NetworkAnalyzer.Core.Tests
 | Projeto | Conteúdo | Plataforma |
 |---|---|---|
 | `NetworkAnalyzer.Core.Tests` | Modelos de domínio e contratos | Qualquer |
-| `NetworkAnalyzer.Storage.Tests` | Configurações em SQLite (migração, recuperação de arquivo corrompido, concorrência) | Qualquer |
-| `NetworkAnalyzer.Infrastructure.Tests` | Caminhos, diretório temporário de sessão e logging | Qualquer |
+| `NetworkAnalyzer.Storage.Tests` | Configurações em SQLite, leitura PCAP/PCAPNG, gravador PCAPNG e armazenamento em *spill* | Qualquer |
+| `NetworkAnalyzer.Capture.Tests` | Sessão de captura, reprodução, ambiente do Npcap, tradução de erros; captura real no loopback (`Category=Integration`, ignorada sem libpcap/Npcap ou sem permissão) | Qualquer |
+| `NetworkAnalyzer.Infrastructure.Tests` | Caminhos, temporários, logging e área de trabalho de captura (inclui teste de carga com 200 mil pacotes) | Qualquer |
 | `NetworkAnalyzer.Architecture.Tests` | Regras de dependência entre projetos | Qualquer |
 | `NetworkAnalyzer.App.Tests` | Catálogo de comandos, atalhos, ViewModels e políticas de acessibilidade | Windows |
 | `NetworkAnalyzer.Accessibility.Tests` | UI Automation no próprio processo e testes de teclado com FlaUI (`Category=UI`) | Windows, sessão interativa |
@@ -57,11 +66,11 @@ dotnet test --project tests/NetworkAnalyzer.Accessibility.Tests --filter-trait "
 ```
 src/
   NetworkAnalyzer.Core            contratos e modelos de domínio (sem dependências)
-  NetworkAnalyzer.Capture         Npcap/SharpPcap (Etapa 2)
+  NetworkAnalyzer.Capture         Npcap/SharpPcap e reprodução de arquivos
   NetworkAnalyzer.Decoding        dissectors gerenciados (Etapa 3)
   NetworkAnalyzer.Filtering       filtros de exibição (Etapa 4)
   NetworkAnalyzer.Analysis        conversações, endpoints, estatísticas, fluxos (Etapa 6)
-  NetworkAnalyzer.Storage         configurações (SQLite); PCAP/PCAPNG (Etapa 5)
+  NetworkAnalyzer.Storage         configurações (SQLite), PCAP/PCAPNG, armazenamento de pacotes
   NetworkAnalyzer.Infrastructure  caminhos, temporários, logging, orquestração
   NetworkAnalyzer.App             WPF/MVVM, acessibilidade, composição de DI
 tests/

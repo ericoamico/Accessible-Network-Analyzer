@@ -7,11 +7,32 @@ namespace NetworkAnalyzer.App.Commands;
 public static class AppCommands
 {
     public static readonly CommandCategory File = new("file", "_Arquivo", 0);
-    public static readonly CommandCategory Navigate = new("navigate", "_Navegar", 1);
-    public static readonly CommandCategory Help = new("help", "Aj_uda", 2);
+    public static readonly CommandCategory Capture = new("capture", "_Captura", 1);
+    public static readonly CommandCategory Navigate = new("navigate", "_Navegar", 2);
+    public static readonly CommandCategory Help = new("help", "Aj_uda", 3);
 
     public static readonly CommandDefinition Exit = new(
         "file.exit", File, "Sai_r", "Fecha a aplicação.", "Alt+F4");
+
+    public static readonly CommandDefinition ChooseInterface = new(
+        "capture.choose-interface", Capture, "_Escolher interface e iniciar…",
+        "Abre a lista de interfaces de rede para escolher onde capturar e iniciar a captura.", "Ctrl+K");
+
+    public static readonly CommandDefinition StartCapture = new(
+        "capture.start", Capture, "_Iniciar captura",
+        "Inicia a captura na última interface usada; se nenhuma foi usada, abre a escolha de interface.", "Ctrl+E");
+
+    public static readonly CommandDefinition TogglePause = new(
+        "capture.toggle-pause", Capture, "_Pausar ou retomar captura",
+        "Pausa a captura em andamento (os pacotes recebidos durante a pausa são descartados) ou a retoma.", "Ctrl+Shift+P");
+
+    public static readonly CommandDefinition StopCapture = new(
+        "capture.stop", Capture, "Pa_rar captura",
+        "Para a captura em andamento. Os pacotes já capturados continuam disponíveis.", "Ctrl+Shift+E");
+
+    public static readonly CommandDefinition ReadCaptureStatus = new(
+        "capture.read-status", Capture, "_Ler estado da captura",
+        "Lê o estado da captura: pacotes, descartes, taxa média e duração.", "Ctrl+Shift+I");
 
     public static readonly CommandDefinition NextPane = new(
         "navigate.next-pane", Navigate, "_Próximo painel", "Move o foco para o próximo painel da janela principal.", "F6");
@@ -37,11 +58,12 @@ public static class AppCommands
     public static readonly CommandDefinition ShowAbout = new(
         "help.about", Help, "_Sobre o Accessible Network Analyzer", "Mostra a versão e informações da aplicação.", null);
 
-    public static IReadOnlyList<CommandCategory> Categories { get; } = [File, Navigate, Help];
+    public static IReadOnlyList<CommandCategory> Categories { get; } = [File, Capture, Navigate, Help];
 
     public static IReadOnlyList<CommandDefinition> All { get; } =
     [
         Exit,
+        ChooseInterface, StartCapture, TogglePause, StopCapture, ReadCaptureStatus,
         NextPane, PreviousPane, FocusPacketList, FocusPacketDetails, FocusHexView, FocusStatusBar,
         ShowShortcuts, ShowAbout,
     ];

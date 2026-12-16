@@ -28,7 +28,7 @@ internal sealed class RunningApplication : IDisposable
 
     public Window MainWindow { get; }
 
-    public static RunningApplication Launch()
+    public static RunningApplication Launch(params string[] arguments)
     {
         var dataDirectory = TestEnvironment.CreateDataDirectory();
         var startInfo = new ProcessStartInfo(TestEnvironment.ApplicationExecutable())
@@ -36,6 +36,10 @@ internal sealed class RunningApplication : IDisposable
             UseShellExecute = false,
             Environment = { [ApplicationPaths.DataDirectoryEnvironmentVariable] = dataDirectory },
         };
+        foreach (var argument in arguments)
+        {
+            startInfo.ArgumentList.Add(argument);
+        }
 
         var application = FlaUIApplication.Launch(startInfo);
         var automation = new UIA3Automation();

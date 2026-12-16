@@ -1,9 +1,11 @@
 using System.Windows;
+using NetworkAnalyzer.App.ViewModels;
 using NetworkAnalyzer.App.Views;
+using NetworkAnalyzer.Core.Capture;
 
 namespace NetworkAnalyzer.App.Services;
 
-public sealed class DialogService : IDialogService
+public sealed class DialogService(Func<CaptureInterfacesViewModel> captureInterfacesViewModelFactory) : IDialogService
 {
     public void ShowShortcuts(IReadOnlyList<ShortcutRow> rows)
     {
@@ -16,6 +18,22 @@ public sealed class DialogService : IDialogService
 
     public void ShowError(string title, string message) =>
         Show(title, message, MessageBoxImage.Error);
+
+    public bool Confirm(string title, string message)
+    {
+        var owner = GetOwner();
+        var result = owner is null
+            ? MessageBox.Show(message, title, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No)
+            : MessageBox.Show(owner, message, title, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+        return result == MessageBoxResult.Yes;
+    }
+
+    public CaptureOptions? ChooseCaptureInterface(CaptureOptions? previous)
+    {
+        var viewModel = captureInterfacesViewModelFactory();
+        var dialog = new CaptureInterfacesWindow(viewModel, previous) { Owner = GetOwner() };
+        return dialog.ShowDialog() == true ? viewModel.Result : null;
+    }
 
     private static void Show(string title, string message, MessageBoxImage image)
     {

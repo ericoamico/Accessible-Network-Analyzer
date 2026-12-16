@@ -38,11 +38,29 @@
 
 | Ação | Atalho | Estado |
 |---|---|---|
-| Escolher interface de captura | Ctrl+K | Planejado (Etapa 2) |
-| Iniciar captura | Ctrl+E | Planejado (Etapa 2) |
-| Pausar ou retomar captura | Ctrl+Shift+P | Planejado (Etapa 2) |
-| Parar captura | Ctrl+Shift+E | Planejado (Etapa 2) |
-| Ler status da captura (pacotes, descartes, taxa, duração) | Ctrl+Shift+I | Planejado (Etapa 2) |
+| Escolher interface de captura | Ctrl+K | Disponível |
+| Iniciar captura | Ctrl+E | Disponível |
+| Pausar ou retomar captura | Ctrl+Shift+P | Disponível |
+| Parar captura | Ctrl+Shift+E | Disponível |
+| Ler status da captura (pacotes, descartes, taxa, duração) | Ctrl+Shift+I | Disponível |
+| Atualizar o texto do status (com o foco no status) | F5 | Disponível |
+
+Os comandos de captura nunca ficam desabilitados: quando não podem agir, dizem por quê (por exemplo, "Nenhuma captura em andamento"). Enquanto o campo de status tem foco, o texto não muda sozinho, para não interromper a leitura; F5 o atualiza.
+
+### Diálogo "Escolher interface de captura"
+
+| Ação | Atalho | Estado |
+|---|---|---|
+| Ir para a lista de interfaces | Alt+I | Disponível |
+| Iniciar a captura na interface selecionada (na lista) | Enter | Disponível |
+| Botão Iniciar captura (de qualquer campo) | Alt+C | Disponível |
+| Ir para o filtro de captura | Alt+F | Disponível |
+| Ir para o tamanho do buffer | Alt+B | Disponível |
+| Ligar ou desligar o modo promíscuo | Alt+P | Disponível |
+| Ir para o estado do driver | Alt+D | Disponível |
+| Atualizar a lista de interfaces | F5 | Disponível |
+| Abrir o site do Npcap (quando ausente) | Alt+N | Disponível |
+| Cancelar | Esc | Disponível |
 
 ## Arquivos
 

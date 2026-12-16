@@ -6,8 +6,11 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="xunit.v3" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\NetworkAnalyzer.Infrastructure\NetworkAnalyzer.Infrastructure.csproj" />
+    <!-- Armazenamento real para o teste de carga da ingestão. -->
+    <ProjectReference Include="..\..\src\NetworkAnalyzer.Storage\NetworkAnalyzer.Storage.csproj" />
   </ItemGroup>
 </Project>

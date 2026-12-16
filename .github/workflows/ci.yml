@@ -23,7 +23,7 @@ jobs:
         run: dotnet build AccessibleNetworkAnalyzer.slnx -c Release
       - name: Testes de bibliotecas
         run: |
-          for project in Core Storage Infrastructure Architecture; do
+          for project in Core Storage Capture Infrastructure Architecture; do
             dotnet test --project "tests/NetworkAnalyzer.$project.Tests" -c Release --no-build
           done
 
@@ -40,7 +40,7 @@ jobs:
       - name: Testes unitários, de arquitetura e de ViewModels
         shell: pwsh
         run: |
-          foreach ($project in 'Core','Storage','Infrastructure','Architecture','App') {
+          foreach ($project in 'Core','Storage','Capture','Infrastructure','Architecture','App') {
             dotnet test --project "tests/NetworkAnalyzer.$project.Tests" -c Release --no-build
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }

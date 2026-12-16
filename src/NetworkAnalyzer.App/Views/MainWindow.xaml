@@ -26,8 +26,9 @@
 
     <StatusBar DockPanel.Dock="Bottom" AutomationProperties.Name="Barra de status">
       <StatusBarItem HorizontalContentAlignment="Stretch" Focusable="False" IsTabStop="False">
+        <!-- O texto é atualizado pelo código: enquanto o campo tem foco, as mudanças ficam pendentes (F5 aplica),
+             para que o leitor de tela não releia o campo a cada atualização da captura. -->
         <TextBox x:Name="StatusText"
-                 Text="{Binding StatusMessage, Mode=OneWay}"
                  IsReadOnly="True"
                  IsReadOnlyCaretVisible="True"
                  BorderThickness="0"
@@ -35,7 +36,7 @@
                  TabIndex="4"
                  AutomationProperties.Name="Status"
                  AutomationProperties.AutomationId="StatusText"
-                 AutomationProperties.HelpText="Estado atual da aplicação. Use Ctrl+4 para vir até aqui." />
+                 AutomationProperties.HelpText="Estado atual da aplicação. Enquanto este campo tem foco, o texto não muda sozinho: pressione F5 para atualizá-lo. Ctrl+Shift+I lê o estado de qualquer lugar." />
       </StatusBarItem>
     </StatusBar>
 
@@ -51,8 +52,10 @@
       <DataGrid x:Name="PacketList"
                 Grid.Row="1"
                 TabIndex="1"
+                ItemsSource="{Binding Packets}"
                 IsReadOnly="True"
                 AutoGenerateColumns="False"
+                CanUserSortColumns="False"
                 SelectionMode="Single"
                 SelectionUnit="FullRow"
                 HeadersVisibility="Column"
@@ -67,15 +70,18 @@
                 AutomationProperties.Name="Lista de pacotes"
                 AutomationProperties.AutomationId="PacketList"
                 AutomationProperties.LabeledBy="{Binding ElementName=PacketListHeader}"
-                AutomationProperties.HelpText="Nenhum pacote carregado.">
+                AutomationProperties.HelpText="Pacotes da captura atual. A lista cresce durante a captura sem mover a seleção.">
+        <!-- Origem, Destino, Protocolo e Informações chegam com a decodificação (Etapa 3). -->
+        <DataGrid.RowStyle>
+          <Style TargetType="DataGridRow">
+            <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}" />
+          </Style>
+        </DataGrid.RowStyle>
         <DataGrid.Columns>
-          <DataGridTextColumn Header="Nº" Width="70" />
-          <DataGridTextColumn Header="Tempo" Width="110" />
-          <DataGridTextColumn Header="Origem" Width="170" />
-          <DataGridTextColumn Header="Destino" Width="170" />
-          <DataGridTextColumn Header="Protocolo" Width="90" />
-          <DataGridTextColumn Header="Tamanho" Width="80" />
-          <DataGridTextColumn Header="Informações" Width="*" />
+          <DataGridTextColumn Header="Nº" Binding="{Binding Number, StringFormat=N0}" Width="90" />
+          <DataGridTextColumn Header="Tempo" Binding="{Binding Time}" Width="130" />
+          <DataGridTextColumn Header="Tamanho" Binding="{Binding Length, StringFormat=N0}" Width="100" />
+          <DataGridTextColumn Header="Enlace" Binding="{Binding LinkLayer}" Width="*" />
         </DataGrid.Columns>
       </DataGrid>
 

@@ -1,3 +1,5 @@
+using NetworkAnalyzer.Core.Capture;
+
 namespace NetworkAnalyzer.App.Services;
 
 /// <summary>Linha do diálogo de atalhos de teclado.</summary>
@@ -11,4 +13,10 @@ public interface IDialogService
     void ShowAbout(string title, string message);
 
     void ShowError(string title, string message);
+
+    /// <summary>Pergunta de confirmação com Sim e Não; a resposta padrão (Enter) é Não.</summary>
+    bool Confirm(string title, string message);
+
+    /// <summary>Mostra o diálogo de escolha de interface e retorna as opções escolhidas, ou nulo se cancelado.</summary>
+    CaptureOptions? ChooseCaptureInterface(CaptureOptions? previous);
 }

@@ -9,3 +9,5 @@ Cada decisão relevante fica registrada em um arquivo numerado, com contexto, de
 | [0003](0003-mvvm-logging-testes.md) | MVVM, logging e plataforma de testes | Aceita |
 | [0004](0004-pausa-de-captura.md) | Semântica de "pausar captura" | Aceita |
 | [0005](0005-acessibilidade-fundacao.md) | Fundação de acessibilidade da interface | Aceita |
+| [0006](0006-pipeline-de-captura.md) | Pipeline de captura, armazenamento em spill e reprodução | Aceita |
+| [0007](0007-acessibilidade-durante-a-captura.md) | Acessibilidade durante a captura | Aceita |

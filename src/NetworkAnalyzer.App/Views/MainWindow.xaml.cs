@@ -12,6 +12,7 @@ public partial class MainWindow : Window
 {
     private readonly MainWindowViewModel _viewModel;
     private readonly WindowPlacementService _placement;
+    private readonly FrozenWhileFocusedText _statusText;
 
     public MainWindow(MainWindowViewModel viewModel, WindowPlacementService placement, AnnouncementService announcements)
     {
@@ -46,6 +47,15 @@ public partial class MainWindow : Window
 
         announcements.AttachTo(this);
         viewModel.CloseRequested += (_, _) => Close();
+
+        _statusText = new FrozenWhileFocusedText(StatusText, () => viewModel.StatusMessage);
+        viewModel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(MainWindowViewModel.StatusMessage))
+            {
+                _statusText.Update();
+            }
+        };
         _placement.Restore(this);
     }
 

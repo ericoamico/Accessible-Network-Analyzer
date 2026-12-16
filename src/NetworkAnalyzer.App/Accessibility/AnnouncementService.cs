@@ -61,6 +61,13 @@ public sealed class AnnouncementService : IAnnouncementService
 
     private void Raise(UIElement host, string message, AnnouncementImportance importance, string? category)
     {
+        // Emite a partir da janela ativa (p.ex. um diálogo aberto), para que o leitor de tela não ignore o evento
+        // por vir de uma janela em segundo plano.
+        if (Application.Current?.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive) is { } active)
+        {
+            host = active;
+        }
+
         var peer = UIElementAutomationPeer.FromElement(host) ?? UIElementAutomationPeer.CreatePeerForElement(host);
         if (peer is null)
         {

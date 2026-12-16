@@ -21,11 +21,16 @@ public interface ICaptureSession : IAsyncDisposable
 {
     CaptureState State { get; }
 
-    CaptureOptions Options { get; }
+    /// <summary>Erro que levou ao estado <see cref="CaptureState.Faulted"/>; nulo nos demais estados.</summary>
+    CaptureError? Error { get; }
+
+    /// <summary>Descrição da origem para o usuário (nome da interface ou do arquivo reproduzido).</summary>
+    string SourceName { get; }
 
     /// <summary>Frames capturados. O consumidor é responsável por liberar cada <see cref="RawFrame"/>.</summary>
     ChannelReader<RawFrame> Frames { get; }
 
+    /// <summary>Abre a origem e começa a produzir frames. Lança <see cref="CaptureException"/> em caso de falha.</summary>
     Task StartAsync(CancellationToken cancellationToken);
 
     /// <summary>Mantém a interface aberta, mas descarta (e conta) os pacotes recebidos até <see cref="Resume"/>.</summary>
@@ -44,7 +49,11 @@ public interface ICaptureSession : IAsyncDisposable
 
 public interface ICaptureSessionFactory
 {
+    /// <summary>Sessão de captura ao vivo em uma interface de rede.</summary>
     ICaptureSession Create(CaptureOptions options);
+
+    /// <summary>Sessão que reproduz um arquivo de captura (ver <see cref="ReplayOptions"/>).</summary>
+    ICaptureSession CreateReplay(ReplayOptions options);
 }
 
 /// <summary>Valida filtros de captura (BPF) antes de iniciar a captura.</summary>

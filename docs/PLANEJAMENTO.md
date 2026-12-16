@@ -1,6 +1,6 @@
 # Accessible Network Analyzer — Planejamento Arquitetural
 
-> Status: **aprovado em 2026-12-16** (decisões D1–D7). Etapa 1 (fundação) implementada.
+> Status: **aprovado em 2026-12-16** (decisões D1–D7). Etapas 1 (fundação) e 2 (captura) implementadas.
 > Refinamentos feitos durante a implementação estão registrados nas [ADRs](adr/README.md).
 > Data: 2026-12-16
 > Escopo: este documento cobre os oito itens pedidos na seção 11 dos requisitos: análise, riscos, arquitetura, dependências, motor de captura e decodificação, diretórios, contratos e roadmap.
@@ -638,6 +638,12 @@ Cada etapa termina com: **código compilável, testes passando, documento de dec
 - **Spikes 🪟 (R1 e R10):** coleção virtual com lotes a 5 000 pacotes/s sem perda de foco no NVDA, e eventos de notificação UIA no NVDA e no Narrador. O resultado vira ADR.
 
 **Critério de aceite:** capturar por 10 minutos a 5 000 pacotes/s via *replay*, com a UI responsiva, o foco preservado e a memória estável.
+
+**Implementado:** ver [ADR-0006](adr/0006-pipeline-de-captura.md) e [ADR-0007](adr/0007-acessibilidade-durante-a-captura.md). Diferenças em relação ao plano:
+- A captura ao vivo e o *replay* compartilham `CaptureSession`, com origens plugáveis (`SharpPcapBackend`, `ReplayBackend`), no lugar de duas sessões separadas.
+- A ingestão fica em `CaptureWorkspace`, sem um `IngestionPipeline` separado nesta etapa.
+- O nome amigável da interface vai em `CaptureOptions.DisplayName`.
+- A verificação automatizada de foco durante a reprodução é feita por FlaUI (`ReplayTests`). O critério de 10 minutos com NVDA está no [roteiro manual da Etapa 2](acessibilidade/roteiro-etapa-2.md).
 
 ### Etapa 3 — Inspeção
 

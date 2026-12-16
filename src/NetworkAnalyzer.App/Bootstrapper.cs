@@ -1,10 +1,12 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using System.Windows.Threading;
 using NetworkAnalyzer.App.Accessibility;
 using NetworkAnalyzer.App.Services;
 using NetworkAnalyzer.App.ViewModels;
 using NetworkAnalyzer.App.Views;
 using NetworkAnalyzer.Core.Accessibility;
+using NetworkAnalyzer.Capture;
 using NetworkAnalyzer.Core.Common;
 using NetworkAnalyzer.Infrastructure;
 using NetworkAnalyzer.Infrastructure.Logging;
@@ -30,10 +32,16 @@ public static class Bootstrapper
 
         services.AddInfrastructure(paths);
         services.AddStorage();
+        services.AddCapture();
+        services.AddCaptureWorkspace();
 
         services.AddSingleton<AnnouncementService>();
         services.AddSingleton<IAnnouncementService>(sp => sp.GetRequiredService<AnnouncementService>());
         services.AddSingleton<IDialogService, DialogService>();
+        services.AddSingleton<IExternalLinkService, ExternalLinkService>();
+        services.AddSingleton<IUiScheduler>(_ => new DispatcherUiScheduler(System.Windows.Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher));
+        services.AddTransient<CaptureInterfacesViewModel>();
+        services.AddSingleton<Func<CaptureInterfacesViewModel>>(sp => sp.GetRequiredService<CaptureInterfacesViewModel>);
         services.AddSingleton<WindowPlacementService>();
         services.AddTransient<MainWindowViewModel>();
         services.AddTransient<MainWindow>();

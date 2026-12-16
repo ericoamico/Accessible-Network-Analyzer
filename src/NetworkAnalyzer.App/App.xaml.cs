@@ -2,6 +2,8 @@ using System.Windows;
 using System.Windows.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using NetworkAnalyzer.App.Presentation;
+using NetworkAnalyzer.App.ViewModels;
 using NetworkAnalyzer.App.Views;
 using NetworkAnalyzer.Core.Common;
 using NetworkAnalyzer.Infrastructure.Platform;
@@ -28,9 +30,16 @@ public partial class App : Application
             _logger = _services.GetRequiredService<ILogger<App>>();
             _logger.LogInformation("Aplicação iniciada. Versão {Version}.", ViewModels.MainWindowViewModel.Version);
 
+            var startup = ParseStartupOptions(e.Args);
             var window = _services.GetRequiredService<MainWindow>();
             MainWindow = window;
             window.Show();
+
+            if (startup.Replay is { } replay)
+            {
+                _logger.LogInformation("Reprodução solicitada pela linha de comando: {File}.", replay.FilePath);
+                _ = ((MainWindowViewModel)window.DataContext).StartReplayAsync(replay);
+            }
         }
         catch (Exception ex)
         {
@@ -47,8 +56,27 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         _logger?.LogInformation("Aplicação encerrada com código {ExitCode}.", e.ApplicationExitCode);
-        _services?.Dispose();
+        // A área de trabalho de captura é liberada de forma assíncrona (para a captura e apaga o arquivo temporário).
+        if (_services is not null)
+        {
+            Task.Run(() => _services.DisposeAsync().AsTask()).GetAwaiter().GetResult();
+        }
+
         base.OnExit(e);
+    }
+
+    private StartupOptions ParseStartupOptions(string[] args)
+    {
+        try
+        {
+            return StartupOptions.Parse(args);
+        }
+        catch (ArgumentException ex)
+        {
+            _logger?.LogWarning("Argumentos de linha de comando inválidos: {Message}", ex.Message);
+            MessageBox.Show(ex.Message, "Argumentos inválidos", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return StartupOptions.None;
+        }
     }
 
     private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)

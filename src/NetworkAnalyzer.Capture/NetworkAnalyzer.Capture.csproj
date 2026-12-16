@@ -6,4 +6,16 @@
   <ItemGroup>
     <ProjectReference Include="..\NetworkAnalyzer.Core\NetworkAnalyzer.Core.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!--
+      PrivateAssets="compile": o assembly segue para a saída em tempo de execução, mas os tipos do SharpPcap
+      (e do PacketDotNet, dependência transitiva) não ficam visíveis para quem referencia este projeto.
+    -->
+    <PackageReference Include="SharpPcap" PrivateAssets="compile" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="NetworkAnalyzer.Capture.Tests" />
+  </ItemGroup>
 </Project>

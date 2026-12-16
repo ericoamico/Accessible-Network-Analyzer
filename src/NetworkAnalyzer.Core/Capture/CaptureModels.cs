@@ -17,16 +17,19 @@ public enum InterfaceCapabilities
 /// <summary>Interface de rede disponível para captura.</summary>
 /// <param name="Id">Identificador estável usado para abrir a captura (p.ex. <c>\Device\NPF_{GUID}</c>).</param>
 /// <param name="FriendlyName">Nome amigável do Windows (p.ex. "Ethernet", "Wi-Fi").</param>
+/// <param name="LinkType">Tipo de enlace, quando conhecido sem abrir a interface; nulo caso contrário.</param>
 public sealed record NetworkInterfaceInfo(
     string Id,
     string FriendlyName,
     string Description,
-    LinkType LinkType,
+    LinkType? LinkType,
     IReadOnlyList<IPAddress> Addresses,
     PhysicalAddress? MacAddress,
     InterfaceCapabilities Capabilities)
 {
     public bool IsLoopback => Capabilities.HasFlag(InterfaceCapabilities.Loopback);
+
+    public bool IsUp => Capabilities.HasFlag(InterfaceCapabilities.Up);
 }
 
 public sealed record CaptureOptions
@@ -34,6 +37,9 @@ public sealed record CaptureOptions
     public const int DefaultSnapLength = 262_144;
 
     public required string InterfaceId { get; init; }
+
+    /// <summary>Nome da interface apresentado ao usuário; nulo usa <see cref="InterfaceId"/>.</summary>
+    public string? DisplayName { get; init; }
 
     /// <summary>Filtro de captura em sintaxe BPF/pcap-filter; nulo ou vazio captura tudo.</summary>
     public string? CaptureFilter { get; init; }
@@ -95,11 +101,41 @@ public enum CaptureErrorKind
     InterfaceNotFound,
     InterfaceUnavailable,
     InvalidCaptureFilter,
+    /// <summary>Arquivo de reprodução ausente, ilegível ou inválido.</summary>
+    InvalidSourceFile,
+    /// <summary>Falha ao gravar os pacotes recebidos (p.ex. disco cheio).</summary>
+    StorageFailure,
     Unexpected,
 }
 
 /// <summary>Erro de captura com mensagem compreensível e ação sugerida, pronto para ser apresentado e anunciado.</summary>
-public sealed record CaptureError(CaptureErrorKind Kind, string Message, string? SuggestedAction = null, string? TechnicalDetails = null);
+public sealed record CaptureError(CaptureErrorKind Kind, string Message, string? SuggestedAction = null, string? TechnicalDetails = null)
+{
+    /// <summary>Mensagem completa para exibição: descrição e, se houver, a ação sugerida.</summary>
+    public string Describe() => SuggestedAction is null ? Message : $"{Message} {SuggestedAction}";
+}
+
+/// <summary>Falha ao iniciar ou manter uma captura, com o erro já traduzido para o usuário.</summary>
+public sealed class CaptureException(CaptureError error, Exception? innerException = null)
+    : Exception(error.Message, innerException)
+{
+    public CaptureError Error { get; } = error;
+}
+
+/// <summary>
+/// Reprodução de um arquivo de captura como se fosse uma captura ao vivo. Ferramenta de teste de carga e de
+/// acessibilidade: os pacotes recebem o horário do momento da reprodução, não o horário original.
+/// </summary>
+public sealed record ReplayOptions
+{
+    public required string FilePath { get; init; }
+
+    /// <summary>Taxa fixa em pacotes por segundo; nulo reproduz com os intervalos originais do arquivo.</summary>
+    public double? PacketsPerSecond { get; init; }
+
+    /// <summary>Recomeça do início ao chegar ao fim do arquivo, até a captura ser parada.</summary>
+    public bool Loop { get; init; }
+}
 
 public enum CaptureDriverState
 {
@@ -120,5 +156,8 @@ public sealed record CaptureEnvironmentStatus(
     string Message,
     string? SuggestedAction)
 {
+    /// <summary>Página oficial de download do Npcap.</summary>
+    public const string NpcapDownloadUrl = "https://npcap.com/#download";
+
     public bool CanCapture => State == CaptureDriverState.Available;
 }
