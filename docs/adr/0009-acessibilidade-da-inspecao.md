@@ -42,4 +42,4 @@ Inspecionar um pacote é a tarefa central de um analisador de rede. Para quem us
 
 - **Testes de ViewModel:** cobrem expansão e seleção preservadas, mapeamento byte↔texto do hexadecimal, sincronização, cópia por painel, pesquisa com volta e "ir para" inválido.
 - **Testes FlaUI (`InspectionTests`):** verificam na aplicação real os nomes dos protocolos na árvore, o destaque hexadecimal sem perda de foco, a expansão com Shift+seta direita e o foco após Ctrl+G.
-- A ordenação por coluna continua desabilitada: ela exige decodificar a captura inteira e fica para a Etapa 4, junto com a aplicação de filtros em segundo plano.
+- A ordenação por coluna continua desabilitada: ela exige decodificar a captura inteira. **Emenda (Etapa 4):** ela foi adiada para a Etapa 6; os motivos estão na [ADR-0010](0010-filtros-de-exibicao.md), item 5.

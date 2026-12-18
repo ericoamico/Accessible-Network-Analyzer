@@ -658,7 +658,7 @@ Cada etapa termina com: **código compilável, testes passando, documento de dec
 - O `DissectionContext` é uma classe reutilizável por thread, não um `ref struct`.
 - Além dos protocolos previstos, entraram VLAN 802.1Q, Raw IP e Linux SLL/SLL2.
 - Entraram também a pesquisa nas colunas (Ctrl+F, F3, Shift+F3), "ir para o pacote" (Ctrl+G) e a leitura do resumo (Ctrl+Shift+R) e do byte atual (Ctrl+Shift+B), no novo menu Editar.
-- Números de sequência TCP relativos e remontagem de fluxos ficam para a Etapa 6. A ordenação por coluna fica para a Etapa 4.
+- Números de sequência TCP relativos e remontagem de fluxos ficam para a Etapa 6. A ordenação por coluna, prevista para a Etapa 4, foi adiada para a Etapa 6 ([ADR-0010](adr/0010-filtros-de-exibicao.md)).
 - A validação com NVDA e Narrador está no [roteiro manual da Etapa 3](acessibilidade/roteiro-etapa-3.md).
 
 ### Etapa 4 — Filtros
@@ -667,6 +667,13 @@ Cada etapa termina com: **código compilável, testes passando, documento de dec
 - Aplicação em *background* com progresso, cancelamento e seleção preservada por número de frame.
 - Validação de filtro BPF antes da captura.
 - Barra de filtro acessível, com histórico e filtros salvos (SQLite).
+
+**Implementado:** ver [ADR-0010](adr/0010-filtros-de-exibicao.md). Diferenças em relação ao plano:
+- A validação BPF antes da captura já existia desde a Etapa 2 (`ICaptureFilterValidator`), e não mudou.
+- Entraram campos combinados ocultos (`ip.addr`, `tcp.port`…), "aplicar campo como filtro" (Ctrl+Shift+F) e filtragem incremental durante a captura.
+- Fatias, funções e operadores aritméticos do Wireshark são reconhecidos e recusados com mensagem própria; ficam para depois.
+- A ordenação por coluna foi adiada para a Etapa 6, junto com as janelas de análise.
+- A validação com NVDA e Narrador está no [roteiro manual da Etapa 4](acessibilidade/roteiro-etapa-4.md).
 
 ### Etapa 5 — Arquivos
 

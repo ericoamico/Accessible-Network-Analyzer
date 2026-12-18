@@ -4,7 +4,7 @@ Analisador de tráfego de rede para Windows (C#, .NET 10, WPF) com recursos insp
 
 ## Estado
 
-**Etapas 1 (fundação), 2 (captura) e 3 (inspeção) concluídas.** A aplicação captura tráfego ao vivo via Npcap, com escolha acessível de interface e filtro de captura (BPF), pausa, parada e estatísticas de descarte. A lista de pacotes cresce durante a captura sem roubar o foco. Também é possível reproduzir um arquivo PCAP/PCAPNG como se fosse uma captura.
+**Etapas 1 (fundação), 2 (captura), 3 (inspeção) e 4 (filtros) concluídas.** A aplicação captura tráfego ao vivo via Npcap, com escolha acessível de interface e filtro de captura (BPF), pausa, parada e estatísticas de descarte. A lista de pacotes cresce durante a captura sem roubar o foco. Também é possível reproduzir um arquivo PCAP/PCAPNG como se fosse uma captura.
 
 Os pacotes são decodificados por um motor próprio. Ele cobre Ethernet, VLAN, loopback, ARP, IPv4, IPv6, ICMP, ICMPv6, UDP, TCP, DNS, DHCP, HTTP/1.x e TLS.
 
@@ -13,12 +13,14 @@ Os pacotes são decodificados por um motor próprio. Ele cobre Ethernet, VLAN, l
 - A árvore e o painel hexadecimal ficam sincronizados sem roubar o foco.
 - Também há cópia, pesquisa e "ir para o pacote".
 
-Filtros de exibição e abertura e gravação de arquivos chegam nas próximas etapas. Veja o [roadmap](docs/PLANEJAMENTO.md#8-roadmap-de-implementação).
+Filtros de exibição usam a sintaxe do Wireshark (`tcp.port == 443 && !dns`, `ip.addr == 10.0.0.0/8`, `http.host contains "exemplo"`). A barra de filtro (Ctrl+L) informa o estado em texto, sem anunciar nada enquanto se digita. O filtro é aplicado em segundo plano, com cancelamento (Esc), e preserva o pacote selecionado. Também há histórico, filtros salvos e "aplicar campo como filtro" (Ctrl+Shift+F).
+
+Abrir e gravar arquivos e as janelas de análise chegam nas próximas etapas. Veja o [roadmap](docs/PLANEJAMENTO.md#8-roadmap-de-implementação).
 
 - [Planejamento arquitetural](docs/PLANEJAMENTO.md)
 - [Decisões arquiteturais (ADRs)](docs/adr/README.md)
 - [Atalhos de teclado](docs/ATALHOS.md)
-- Roteiros de teste manual com NVDA e Narrador: [Etapa 1](docs/acessibilidade/roteiro-etapa-1.md), [Etapa 2](docs/acessibilidade/roteiro-etapa-2.md), [Etapa 3](docs/acessibilidade/roteiro-etapa-3.md)
+- Roteiros de teste manual com NVDA e Narrador: [Etapa 1](docs/acessibilidade/roteiro-etapa-1.md), [Etapa 2](docs/acessibilidade/roteiro-etapa-2.md), [Etapa 3](docs/acessibilidade/roteiro-etapa-3.md), [Etapa 4](docs/acessibilidade/roteiro-etapa-4.md)
 
 ## Requisitos
 
@@ -77,7 +79,7 @@ src/
   NetworkAnalyzer.Core            contratos e modelos de domínio (sem dependências)
   NetworkAnalyzer.Capture         Npcap/SharpPcap e reprodução de arquivos
   NetworkAnalyzer.Decoding        motor de dissecação e protocolos
-  NetworkAnalyzer.Filtering       filtros de exibição (Etapa 4)
+  NetworkAnalyzer.Filtering       compilador e aplicação de filtros de exibição
   NetworkAnalyzer.Analysis        conversações, endpoints, estatísticas, fluxos (Etapa 6)
   NetworkAnalyzer.Storage         configurações (SQLite), PCAP/PCAPNG, armazenamento de pacotes
   NetworkAnalyzer.Infrastructure  caminhos, temporários, logging, orquestração

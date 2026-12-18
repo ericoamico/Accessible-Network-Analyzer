@@ -13,3 +13,4 @@ Cada decisão relevante fica registrada em um arquivo numerado, com contexto, de
 | [0007](0007-acessibilidade-durante-a-captura.md) | Acessibilidade durante a captura | Aceita |
 | [0008](0008-motor-de-dissecacao-implementacao.md) | Implementação do motor de dissecação | Aceita |
 | [0009](0009-acessibilidade-da-inspecao.md) | Acessibilidade da inspeção de pacotes | Aceita |
+| [0010](0010-filtros-de-exibicao.md) | Filtros de exibição | Aceita |

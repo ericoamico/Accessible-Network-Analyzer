@@ -9,7 +9,7 @@
 - **Não usar `Insert` nem `CapsLock` como modificadores**: são as teclas de comando do NVDA e do Narrador.
 - **Evitar `Ctrl+Alt+…`**: no teclado ABNT2, `AltGr` equivale a `Ctrl+Alt`, e esses atalhos colidiriam com a digitação de caracteres (`/`, `?`, `°`, `ª`). Há um teste automatizado para isso.
 - Seguir convenções do Windows (F6, Ctrl+O, Ctrl+S, Ctrl+F, F3) e do Wireshark quando não houver conflito.
-- Todo comando também fica acessível pelo menu (Alt), com nome acessível, texto de ajuda e atalho anunciado. Os menus são Arquivo, Editar, Captura, Navegar e Ajuda.
+- Todo comando também fica acessível pelo menu (Alt), com nome acessível, texto de ajuda e atalho anunciado. Os menus são Arquivo, Editar, Captura, Filtros, Navegar e Ajuda.
 - Comandos que dependem do painel (Ctrl+C, Shift+Right, Shift+Left) não são atalhos globais da janela: cada painel os trata, para não interferir no comportamento nativo das caixas de texto e dos diálogos. Toda cópia é confirmada por voz ("Campo copiado.").
 
 ## Gerais
@@ -23,7 +23,7 @@
 
 | Ação | Atalho | Estado |
 |---|---|---|
-| Próximo painel | F6 | Disponível |
+| Próximo painel (ordem: filtro, lista, detalhes, hexadecimal, status) | F6 | Disponível |
 | Painel anterior | Shift+F6 | Disponível |
 | Lista de pacotes | Ctrl+1 | Disponível |
 | Detalhes do pacote (árvore) | Ctrl+2 | Disponível |
@@ -77,19 +77,31 @@ Os comandos de captura nunca ficam desabilitados: quando não podem agir, dizem 
 | Salvar como / salvar filtrados | Ctrl+Shift+S | Planejado (Etapa 5) |
 | Exportar pacotes selecionados ou resultados | Ctrl+Shift+X | Planejado (Etapa 5) |
 
-## Filtros e pesquisa (menu Editar)
+## Filtros de exibição (menu Filtros)
 
 | Ação | Atalho | Estado |
 |---|---|---|
-| Ir para a barra de filtro de exibição | Ctrl+L | Planejado (Etapa 4) |
-| Aplicar filtro (na barra de filtro) | Enter | Planejado (Etapa 4) |
-| Limpar filtro | Ctrl+Shift+L | Planejado (Etapa 4) |
+| Ir para a barra de filtro de exibição | Ctrl+L | Disponível |
+| Aplicar o filtro digitado; com a barra vazia, remover o filtro (na barra) | Enter | Disponível |
+| Cancelar a aplicação em andamento ou desfazer a edição (na barra) | Esc | Disponível |
+| Filtro anterior e seguinte do histórico (na barra) | Seta para cima / seta para baixo | Disponível |
+| Limpar filtro | Ctrl+Shift+L | Disponível |
+| Aplicar o campo selecionado na árvore como filtro | Ctrl+Shift+F | Disponível |
+| Salvar o filtro atual com um nome | Sem atalho (menu Filtros) | Disponível |
+| Filtros salvos: aplicar ou excluir (Delete exclui na lista) | Sem atalho (menu Filtros) | Disponível |
+
+A barra mostra, em texto e no status do controle (`ItemStatus`, lido pelo NVDA com NVDA+Tab), se o filtro é válido, tem aviso ou tem erro, com a coluna do erro. Nada é anunciado enquanto se digita. Ao pressionar Enter, um filtro inválido é anunciado com a explicação, e o cursor vai para o trecho com problema. Um filtro válido é aplicado em segundo plano: se demorar, o início é anunciado ("Aplicando filtro a N pacotes"), e o fim sempre ("Filtro aplicado: X de N pacotes."). O foco continua na barra e o pacote selecionado continua selecionado. Se ele não passar no filtro, o mais próximo é selecionado e o anúncio diz isso. Durante a captura, os pacotes novos são filtrados à medida que chegam.
+
+## Pesquisa (menu Editar)
+
+| Ação | Atalho | Estado |
+|---|---|---|
 | Pesquisar pacotes (Origem, Destino, Protocolo e Info) | Ctrl+F | Disponível |
 | Próximo resultado | F3 | Disponível |
 | Resultado anterior | Shift+F3 | Disponível |
 | Ir para o pacote número… | Ctrl+G | Disponível |
 
-A pesquisa começa no pacote selecionado e dá a volta na lista, avisando "A pesquisa recomeçou do início da lista". Sem resultado, a seleção não muda e o leitor de tela anuncia "Nenhum pacote contém …". F3 sem pesquisa anterior abre o diálogo de pesquisa. A pesquisa no conteúdo dos campos (filtros) chega na Etapa 4.
+A pesquisa começa no pacote selecionado e dá a volta na lista, avisando "A pesquisa recomeçou do início da lista". Sem resultado, a seleção não muda e o leitor de tela anuncia "Nenhum pacote contém …". F3 sem pesquisa anterior abre o diálogo de pesquisa. Com um filtro em vigor, a pesquisa e o "ir para" consideram só os pacotes exibidos; o número pedido no "ir para" é o da captura, e um pacote escondido pelo filtro é explicado em vez de ignorado. Para procurar pelo conteúdo de qualquer campo, use um filtro (por exemplo `dns.qry.name contains "exemplo"`).
 
 ## Cópia (menu Editar)
 
@@ -97,7 +109,6 @@ A pesquisa começa no pacote selecionado e dá a volta na lista, avisando "A pes
 |---|---|---|
 | Copiar a linha, o campo ou a seleção hex atual (conforme o painel com foco) | Ctrl+C | Disponível |
 | Copiar o pacote completo como texto (resumo e árvore completa) | Ctrl+Shift+C | Disponível |
-| Aplicar o campo selecionado como filtro (na árvore) | Ctrl+Shift+F | Planejado (Etapa 4) |
 
 ## Análise
 
