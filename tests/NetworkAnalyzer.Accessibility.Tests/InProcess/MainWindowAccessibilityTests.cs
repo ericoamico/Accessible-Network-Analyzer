@@ -99,6 +99,9 @@ public class MainWindowAccessibilityTests
     {
         WithMainWindow(window =>
         {
+            AssertPane(window.FilterBox, "Filtro de exibição", AutomationControlType.Edit, window.FilterHeader);
+            Assert.Equal("Nenhum filtro. Digite uma expressão, por exemplo tcp.port == 443, e pressione Enter.", Peer(window.FilterBox).GetItemStatus());
+            Assert.False(window.FilterBox.IsReadOnly);
             AssertPane(window.PacketList, "Lista de pacotes", AutomationControlType.DataGrid, window.PacketListHeader);
             AssertPane(window.PacketDetails, "Detalhes do pacote", AutomationControlType.Tree, window.PacketDetailsHeader);
             AssertPane(window.HexView, "Hexadecimal", AutomationControlType.Edit, window.HexViewHeader);
@@ -137,7 +140,7 @@ public class MainWindowAccessibilityTests
     {
         WithMainWindow(window =>
         {
-            Control[] expected = [window.PacketList, window.PacketDetails, window.HexView, window.StatusText];
+            Control[] expected = [window.FilterBox, window.PacketList, window.PacketDetails, window.HexView, window.StatusText];
 
             Assert.Equal(expected.Select((_, i) => i + 1), expected.Select(c => c.TabIndex));
             Assert.Equal(
@@ -152,7 +155,7 @@ public class MainWindowAccessibilityTests
         WithMainWindow(window =>
         {
             var topLevel = window.MainMenu.Items.OfType<MenuItem>().ToList();
-            Assert.Equal(["Arquivo", "Editar", "Captura", "Navegar", "Ajuda"], topLevel.Select(m => Peer(m).GetName()));
+            Assert.Equal(["Arquivo", "Editar", "Captura", "Filtros", "Navegar", "Ajuda"], topLevel.Select(m => Peer(m).GetName()));
 
             var items = topLevel.SelectMany(m => m.Items.OfType<MenuItem>()).ToList();
             Assert.Equal(AppCommands.All.Count, items.Count);
@@ -198,6 +201,24 @@ public class MainWindowAccessibilityTests
                     pane.CommandBindings.OfType<System.Windows.Input.CommandBinding>(),
                     b => b.Command == System.Windows.Input.ApplicationCommands.Copy);
             }
+        });
+    }
+
+    [Fact]
+    public void FilterBar_StatusFollowsTheText_WithoutRelyingOnColor()
+    {
+        WithMainWindow(window =>
+        {
+            window.FilterBox.Text = "tcp.port ==";
+            StaRunner.DoEvents();
+            var status = Peer(window.FilterBox).GetItemStatus();
+            Assert.StartsWith("Filtro inválido. Coluna ", status, StringComparison.Ordinal);
+            Assert.Equal(status, window.FilterStatus.Text);
+
+            window.FilterBox.Text = "tcp.port == 443";
+            StaRunner.DoEvents();
+            Assert.Equal("Filtro válido. Enter aplica.", Peer(window.FilterBox).GetItemStatus());
+            Assert.Equal("Filtro válido. Enter aplica.", window.FilterStatus.Text);
         });
     }
 

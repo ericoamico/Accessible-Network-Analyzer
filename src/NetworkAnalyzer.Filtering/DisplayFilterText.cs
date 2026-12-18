@@ -7,6 +7,9 @@ namespace NetworkAnalyzer.Filtering;
 /// <summary>Gera o texto de filtro para um campo e seu valor (comando "Aplicar como filtro").</summary>
 public static class DisplayFilterText
 {
+    /// <summary>Nome da operação de aplicar filtro, usado no progresso.</summary>
+    public const string ApplyingOperation = Evaluation.DisplayFilterScanner.OperationName;
+
     /// <summary>
     /// Expressão que seleciona pacotes com este valor (p.ex. <c>ip.src == 10.0.0.1</c>, <c>dns</c>),
     /// ou <c>null</c> quando o campo não pode ser filtrado por valor.

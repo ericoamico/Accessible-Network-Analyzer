@@ -9,6 +9,7 @@ using NetworkAnalyzer.Core.Accessibility;
 using NetworkAnalyzer.Capture;
 using NetworkAnalyzer.Core.Common;
 using NetworkAnalyzer.Decoding;
+using NetworkAnalyzer.Filtering;
 using NetworkAnalyzer.Infrastructure;
 using NetworkAnalyzer.Infrastructure.Logging;
 using NetworkAnalyzer.Storage;
@@ -35,6 +36,7 @@ public static class Bootstrapper
         services.AddStorage();
         services.AddCapture();
         services.AddDecoding();
+        services.AddFiltering();
         services.AddCaptureWorkspace();
 
         services.AddSingleton<AnnouncementService>();

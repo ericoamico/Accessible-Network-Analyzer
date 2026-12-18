@@ -1,0 +1,58 @@
+<Window x:Class="NetworkAnalyzer.App.Views.SavedFiltersWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Filtros salvos"
+        AutomationProperties.AutomationId="SavedFiltersWindow"
+        Width="560" Height="380" MinWidth="360" MinHeight="240"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        FocusManager.FocusedElement="{Binding ElementName=FilterList}">
+  <!--
+    Acessibilidade: cada item é lido como "nome, expressão". Enter (ou Alt+A) aplica o filtro selecionado,
+    Delete (ou Alt+X) exclui e o foco passa ao item seguinte, Esc fecha sem aplicar.
+  -->
+  <DockPanel Margin="10">
+    <Label x:Name="ListLabel" DockPanel.Dock="Top" Content="_Filtros salvos:" Target="{Binding ElementName=FilterList}" Padding="0,0,0,4" />
+    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+      <Button x:Name="ApplyButton" Content="_Aplicar" MinWidth="90" IsDefault="True" TabIndex="2" Margin="0,0,8,0"
+              AutomationProperties.AutomationId="ApplyButton"
+              AutomationProperties.HelpText="Aplica o filtro selecionado e fecha esta janela."
+              Click="OnApply" />
+      <Button x:Name="DeleteButton" Content="E_xcluir" MinWidth="90" TabIndex="3" Margin="0,0,8,0"
+              AutomationProperties.AutomationId="DeleteButton"
+              AutomationProperties.HelpText="Exclui o filtro selecionado. A tecla Delete na lista faz o mesmo."
+              Click="OnDelete" />
+      <Button x:Name="CloseButton" Content="Fechar" MinWidth="90" IsCancel="True" TabIndex="4"
+              AutomationProperties.AutomationId="CloseButton" />
+    </StackPanel>
+    <ListBox x:Name="FilterList"
+             TabIndex="1"
+             SelectionMode="Single"
+             AutomationProperties.AutomationId="FilterList"
+             AutomationProperties.LabeledBy="{Binding ElementName=ListLabel}"
+             AutomationProperties.HelpText="Enter aplica o filtro selecionado; Delete o exclui."
+             KeyDown="OnListKeyDown">
+      <ListBox.ItemContainerStyle>
+        <Style TargetType="ListBoxItem">
+          <Setter Property="AutomationProperties.Name">
+            <Setter.Value>
+              <MultiBinding StringFormat="{}{0}, {1}">
+                <Binding Path="Name" />
+                <Binding Path="Expression" />
+              </MultiBinding>
+            </Setter.Value>
+          </Setter>
+        </Style>
+      </ListBox.ItemContainerStyle>
+      <ListBox.ItemTemplate>
+        <DataTemplate>
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+            <TextBlock Text=": " />
+            <TextBlock Text="{Binding Expression}" FontFamily="Consolas" />
+          </StackPanel>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+  </DockPanel>
+</Window>

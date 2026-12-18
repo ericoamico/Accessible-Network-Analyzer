@@ -26,7 +26,7 @@ public class KeyboardNavigationTests
         using var app = RunningApplication.Launch();
         Assert.True(RunningApplication.WaitUntil(() => app.FocusedPaneName() == "Lista de pacotes"));
 
-        string[] forward = ["Detalhes do pacote", "Hexadecimal", "Status", "Lista de pacotes"];
+        string[] forward = ["Detalhes do pacote", "Hexadecimal", "Status", "Filtro de exibição", "Lista de pacotes"];
         foreach (var expected in forward)
         {
             Keyboard.Type(VirtualKeyShort.F6);
@@ -37,8 +37,8 @@ public class KeyboardNavigationTests
 
         Keyboard.TypeSimultaneously(VirtualKeyShort.SHIFT, VirtualKeyShort.F6);
         Assert.True(
-            RunningApplication.WaitUntil(() => app.FocusedPaneName() == "Status"),
-            $"Shift+F6 deveria voltar para 'Status', mas o foco está em '{app.FocusedElement()?.Name}'.");
+            RunningApplication.WaitUntil(() => app.FocusedPaneName() == "Filtro de exibição"),
+            $"Shift+F6 deveria voltar para 'Filtro de exibição', mas o foco está em '{app.FocusedElement()?.Name}'.");
     }
 
     [Theory]
@@ -55,6 +55,19 @@ public class KeyboardNavigationTests
         Assert.True(
             RunningApplication.WaitUntil(() => app.FocusedPaneName() == expected),
             $"Ctrl+{digit} deveria levar a '{expected}', mas o foco está em '{app.FocusedElement()?.Name}'.");
+    }
+
+    [Fact]
+    public void CtrlL_FocusesTheFilterBar()
+    {
+        using var app = RunningApplication.Launch();
+        Assert.True(RunningApplication.WaitUntil(() => app.FocusedPaneName() == "Lista de pacotes"));
+
+        Keyboard.TypeSimultaneously(VirtualKeyShort.CONTROL, VirtualKeyShort.KEY_L);
+
+        Assert.True(
+            RunningApplication.WaitUntil(() => app.FocusedPaneName() == "Filtro de exibição"),
+            $"Ctrl+L deveria levar à barra de filtro, mas o foco está em '{app.FocusedElement()?.Name}'.");
     }
 
     [Fact]
@@ -92,7 +105,7 @@ public class KeyboardNavigationTests
 
         Assert.NotNull(menu);
         var names = menu!.FindAllChildren().Select(c => c.Name).ToList();
-        Assert.Equal(["Arquivo", "Editar", "Captura", "Navegar", "Ajuda"], names);
+        Assert.Equal(["Arquivo", "Editar", "Captura", "Filtros", "Navegar", "Ajuda"], names);
     }
 
     private static bool IsInsideShortcutsGrid(RunningApplication app)

@@ -15,7 +15,9 @@
   <!--
     Acessibilidade:
     - Cada painel tem nome acessível (AutomationProperties.Name) e é rotulado pelo seu cabeçalho visual (LabeledBy).
-    - Ordem de tabulação: lista de pacotes, detalhes, hexadecimal, status. F6/Shift+F6 percorrem os mesmos painéis.
+    - Ordem de tabulação: filtro de exibição, lista de pacotes, detalhes, hexadecimal, status. F6/Shift+F6 percorrem os mesmos painéis.
+    - O estado do filtro (válido, aviso, erro com a coluna) é texto: fica no ItemStatus e no texto visível ao lado.
+      A cor da borda só reforça o texto. Nada é anunciado enquanto se digita; o erro é falado ao aplicar (Enter).
     - Somente controles nativos do WPF, que já expõem os padrões de UI Automation adequados.
   -->
   <DockPanel>
@@ -33,7 +35,7 @@
                  IsReadOnlyCaretVisible="True"
                  BorderThickness="0"
                  Background="Transparent"
-                 TabIndex="4"
+                 TabIndex="5"
                  AutomationProperties.Name="Status"
                  AutomationProperties.AutomationId="StatusText"
                  AutomationProperties.HelpText="Estado atual da aplicação. Enquanto este campo tem foco, o texto não muda sozinho: pressione F5 para atualizá-lo. Ctrl+Shift+I lê o estado de qualquer lugar." />
@@ -43,15 +45,66 @@
     <Grid Margin="4">
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
         <RowDefinition Height="3*" MinHeight="120" />
         <RowDefinition Height="5" />
         <RowDefinition Height="2*" MinHeight="120" />
       </Grid.RowDefinitions>
 
-      <TextBlock x:Name="PacketListHeader" Grid.Row="0" Text="Lista de pacotes" FontWeight="SemiBold" Margin="0,0,0,2" />
+      <Grid Grid.Row="0" Margin="0,0,0,6">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <TextBlock x:Name="FilterHeader" Grid.Column="0" Text="Filtro de exibição:" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,6,0" />
+        <TextBox x:Name="FilterBox"
+                 Grid.Column="1"
+                 TabIndex="1"
+                 Text="{Binding Filter.Text, UpdateSourceTrigger=PropertyChanged}"
+                 FontFamily="Consolas, Courier New"
+                 BorderThickness="2"
+                 AutomationProperties.Name="Filtro de exibição"
+                 AutomationProperties.AutomationId="FilterBox"
+                 AutomationProperties.LabeledBy="{Binding ElementName=FilterHeader}"
+                 AutomationProperties.ItemStatus="{Binding Filter.StatusText}"
+                 AutomationProperties.HelpText="Expressão no estilo do Wireshark, por exemplo tcp.port == 443 ou dns. Enter aplica; com o texto vazio, remove o filtro. Setas para cima e para baixo percorrem o histórico. Esc cancela a aplicação ou desfaz a edição.">
+          <TextBox.Style>
+            <Style TargetType="TextBox">
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding Filter.State}" Value="Invalid">
+                  <Setter Property="BorderBrush" Value="#C42B1C" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Filter.State}" Value="Warning">
+                  <Setter Property="BorderBrush" Value="#9D5D00" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Filter.State}" Value="Valid">
+                  <Setter Property="BorderBrush" Value="#0F7B0F" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </TextBox.Style>
+        </TextBox>
+        <!-- Botão para quem usa mouse; pelo teclado, Enter na caixa faz o mesmo (por isso fica fora da tabulação). -->
+        <Button Grid.Column="2" Content="Aplicar" Margin="6,0,0,0" MinWidth="80"
+                Focusable="False" IsTabStop="False"
+                Command="{Binding ApplyFilterCommand}"
+                AutomationProperties.Name="Aplicar filtro"
+                AutomationProperties.AutomationId="ApplyFilterButton" />
+        <TextBlock x:Name="FilterStatus" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2"
+                   Text="{Binding Filter.StatusText}"
+                   TextWrapping="Wrap" Margin="0,2,0,0"
+                   AutomationProperties.AutomationId="FilterStatus" />
+      </Grid>
+
+      <TextBlock x:Name="PacketListHeader" Grid.Row="1" Text="Lista de pacotes" FontWeight="SemiBold" Margin="0,0,0,2" />
       <DataGrid x:Name="PacketList"
-                Grid.Row="1"
-                TabIndex="1"
+                Grid.Row="2"
+                TabIndex="2"
                 ItemsSource="{Binding Packets}"
                 SelectedItem="{Binding SelectedPacket, Mode=TwoWay}"
                 IsReadOnly="True"
@@ -88,11 +141,11 @@
         </DataGrid.Columns>
       </DataGrid>
 
-      <GridSplitter Grid.Row="2" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+      <GridSplitter Grid.Row="3" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                     Focusable="False" IsTabStop="False" ResizeDirection="Rows"
                     AutomationProperties.Name="Divisor entre a lista e os detalhes" />
 
-      <Grid Grid.Row="3">
+      <Grid Grid.Row="4">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="*" MinWidth="200" />
           <ColumnDefinition Width="5" />
@@ -105,7 +158,7 @@
                Sem virtualização: um item selecionado pelo ViewModel precisa existir na árvore visual para que o
                foco do teclado e o leitor de tela cheguem a ele (um pacote tem no máximo algumas centenas de nós). -->
           <TreeView x:Name="PacketDetails"
-                    TabIndex="2"
+                    TabIndex="3"
                     ItemsSource="{Binding Details.Roots}"
                     AutomationProperties.Name="Detalhes do pacote"
                     AutomationProperties.AutomationId="PacketDetails"
@@ -133,7 +186,7 @@
         <DockPanel Grid.Column="2">
           <TextBlock x:Name="HexViewHeader" DockPanel.Dock="Top" Text="Hexadecimal" FontWeight="SemiBold" Margin="0,2" />
           <TextBox x:Name="HexView"
-                   TabIndex="3"
+                   TabIndex="4"
                    Text="{Binding Details.Hex.Text, Mode=OneWay}"
                    IsReadOnly="True"
                    IsReadOnlyCaretVisible="True"

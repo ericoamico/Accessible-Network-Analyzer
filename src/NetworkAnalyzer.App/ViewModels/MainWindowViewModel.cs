@@ -9,6 +9,8 @@ using NetworkAnalyzer.App.Services;
 using NetworkAnalyzer.Core.Accessibility;
 using NetworkAnalyzer.Core.Capture;
 using NetworkAnalyzer.Core.Decoding;
+using NetworkAnalyzer.Core.Filtering;
+using NetworkAnalyzer.Core.Storage;
 using NetworkAnalyzer.Core.Workspace;
 
 namespace NetworkAnalyzer.App.ViewModels;
@@ -16,6 +18,7 @@ namespace NetworkAnalyzer.App.ViewModels;
 /// <summary>Painel da janela principal; define o que Ctrl+C copia.</summary>
 public enum MainPane
 {
+    Filter,
     PacketList,
     PacketDetails,
     HexView,
@@ -37,6 +40,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private readonly IUiScheduler _ui;
     private readonly IPacketDissector _dissector;
     private readonly IClipboardService _clipboard;
+    private readonly IDisplayFilterScanner _scanner;
     private readonly ILogger<MainWindowViewModel> _logger;
     private readonly CultureInfo _culture;
 
@@ -62,6 +66,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
         IUiScheduler ui,
         IPacketDissector dissector,
         IClipboardService clipboard,
+        IDisplayFilterCompiler filterCompiler,
+        IDisplayFilterScanner filterScanner,
+        ISettingsStore settings,
         ILogger<MainWindowViewModel> logger,
         CultureInfo? culture = null)
     {
@@ -71,6 +78,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(ui);
         ArgumentNullException.ThrowIfNull(dissector);
         ArgumentNullException.ThrowIfNull(clipboard);
+        ArgumentNullException.ThrowIfNull(filterCompiler);
+        ArgumentNullException.ThrowIfNull(filterScanner);
+        ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(logger);
         _dialogs = dialogs;
         _workspace = workspace;
@@ -78,10 +88,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _ui = ui;
         _dissector = dissector;
         _clipboard = clipboard;
+        _scanner = filterScanner;
         _logger = logger;
         _culture = culture ?? CultureInfo.CurrentCulture;
         Packets = new PacketListCollection(new PacketRowFactory(dissector, _culture));
         Details = new PacketDetailsViewModel(_culture);
+        Filter = new DisplayFilterViewModel(filterCompiler, settings, logger);
 
         Commands = new CommandCatalog();
         Commands.Register(AppCommands.Exit, ExitCommand);
@@ -96,6 +108,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Commands.Register(AppCommands.TogglePause, TogglePauseCommand);
         Commands.Register(AppCommands.StopCapture, StopCaptureCommand);
         Commands.Register(AppCommands.ReadCaptureStatus, ReadCaptureStatusCommand);
+        Commands.Register(AppCommands.ApplyFilter, ApplyFilterCommand);
+        Commands.Register(AppCommands.ClearFilter, ClearFilterCommand);
+        Commands.Register(AppCommands.ApplyFieldAsFilter, ApplyFieldAsFilterCommand);
+        Commands.Register(AppCommands.SaveFilter, SaveFilterCommand);
+        Commands.Register(AppCommands.ShowSavedFilters, ShowSavedFiltersCommand);
         Commands.Register(AppCommands.ExpandSubtree, ExpandSubtreeCommand);
         Commands.Register(AppCommands.CollapseSubtree, CollapseSubtreeCommand);
         Commands.Register(AppCommands.ReadPacketSummary, ReadPacketSummaryCommand);
@@ -225,7 +242,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     [RelayCommand]
     private void ReadCaptureStatus() =>
-        _announcer.Announce(CaptureStatusFormatter.Format(_workspace.Current, _culture, detailed: true), AnnouncementImportance.Normal);
+        _announcer.Announce(CaptureStatusFormatter.Format(_workspace.Current, _culture, detailed: true) + FilterStatusSuffix(), AnnouncementImportance.Normal);
 
     [RelayCommand]
     private void ShowShortcuts() => _dialogs.ShowShortcuts(BuildShortcutRows());
@@ -258,6 +275,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 break;
             case MainPane.Status:
                 SetClipboard(StatusMessage, "Status copiado.");
+                break;
+            case MainPane.Filter when Filter.Text.Trim().Length > 0:
+                SetClipboard(Filter.Text.Trim(), "Filtro copiado.");
+                break;
+            case MainPane.Filter:
+                _announcer.Announce("A barra de filtro está vazia.");
                 break;
             case MainPane.PacketDetails:
                 _announcer.Announce("Nenhum campo selecionado para copiar.");
@@ -345,25 +368,38 @@ public sealed partial class MainWindowViewModel : ObservableObject
             return;
         }
 
+        // O número é o do pacote na captura; com filtro, ele precisa estar entre os exibidos.
+        var highest = Packets.IsFiltered ? Packets.Store?.Count ?? 0 : Packets.Count;
+        var filteredNote = Packets.IsFiltered ? " Com o filtro em vigor, só os pacotes exibidos podem ser escolhidos." : string.Empty;
         var text = _dialogs.PromptText(
             "Ir para o pacote",
             "_Número do pacote:",
-            $"Digite um número de 1 a {Packets.Count.ToString("N0", _culture)}.",
+            $"Digite um número de 1 a {highest.ToString("N0", _culture)}.{filteredNote}",
             SelectedPacket?.Number.ToString(_culture) ?? string.Empty);
         if (text is null)
         {
             return;
         }
 
-        if (!long.TryParse(text.Trim(), NumberStyles.AllowThousands, _culture, out var number) || number < 1 || number > Packets.Count)
+        if (!long.TryParse(text.Trim(), NumberStyles.AllowThousands, _culture, out var number) || number < 1 || number > highest)
+        {
+            var size = Packets.IsFiltered
+                ? $"A captura tem {TextFormatting.Count(highest, "pacote", "pacotes", _culture)}"
+                : $"A lista tem {TextFormatting.Count(highest, "pacote", "pacotes", _culture)}";
+            _announcer.Announce($"Número inválido: {text.Trim()}. {size}.", AnnouncementImportance.Important);
+            return;
+        }
+
+        var row = Packets.IndexOfStoreIndex(number - 1);
+        if (row < 0)
         {
             _announcer.Announce(
-                $"Número inválido: {text.Trim()}. A lista tem {TextFormatting.Count(Packets.Count, "pacote", "pacotes", _culture)}.",
+                $"O pacote {number.ToString("N0", _culture)} não passa no filtro {_activeFilter?.Expression}. Limpe o filtro com Ctrl+Shift+L para vê-lo.",
                 AnnouncementImportance.Important);
             return;
         }
 
-        NavigateTo((int)(number - 1));
+        NavigateTo(row);
     }
 
     partial void OnSelectedPacketChanged(PacketRow? value) => LoadDetails(value);
@@ -433,14 +469,16 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _searchCancellation = cancellation;
 
         var count = Packets.Count;
-        var start = SelectedPacket is { } current ? (int)current.Index : (forward ? -1 : count);
+        var currentRow = SelectedPacket is { } current ? Packets.IndexOfStoreIndex(current.Index) : -1;
+        var start = currentRow >= 0 ? currentRow : (forward ? -1 : count);
         var query = _lastSearch;
         var factory = Packets.Factory;
         var first = Packets.FirstTimestamp;
+        var map = Packets.SnapshotIndexMap();
         SearchResult result;
         try
         {
-            result = await Task.Run(() => Search(store, factory, first, count, start, forward, query, cancellation.Token), cancellation.Token);
+            result = await Task.Run(() => Search(store, factory, first, map, count, start, forward, query, cancellation.Token), cancellation.Token);
         }
         catch (OperationCanceledException)
         {
@@ -469,15 +507,15 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private readonly record struct SearchResult(int Index, bool Wrapped);
 
     private static SearchResult Search(
-        Core.Storage.IPacketStore store, PacketRowFactory factory, Core.Packets.PacketTimestamp first,
-        int count, int start, bool forward, string query, CancellationToken cancellationToken)
+        IPacketStore store, PacketRowFactory factory, Core.Packets.PacketTimestamp first,
+        long[]? map, int count, int start, bool forward, string query, CancellationToken cancellationToken)
     {
         for (var step = 1; step <= count; step++)
         {
             cancellationToken.ThrowIfCancellationRequested();
             var raw = forward ? start + step : start - step;
             var index = ((raw % count) + count) % count;
-            var row = factory.Create(store, index, first);
+            var row = factory.Create(store, map is null ? index : map[index], first);
             if (Matches(row, query))
             {
                 var wrapped = forward ? raw >= count : raw < 0;
@@ -583,13 +621,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
         {
             _searchCancellation?.Cancel();
             SelectedPacket = null;
-            Packets.Reset(store);
+            OnStoreReplacedWhileFiltering(store);
         }
 
+        ContinueIncrementalFiltering(store);
         var remaining = Packets.GrowTo(store.Count, MaxRowsPerUpdate);
         AnnounceChanges(_applied, snapshot);
         _applied = snapshot;
-        StatusMessage = CaptureStatusFormatter.Format(snapshot, _culture);
+        StatusMessage = CaptureStatusFormatter.Format(snapshot, _culture) + FilterStatusSuffix();
 
         if (remaining > 0)
         {

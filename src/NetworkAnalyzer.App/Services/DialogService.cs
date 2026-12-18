@@ -34,6 +34,12 @@ public sealed class DialogService(Func<CaptureInterfacesViewModel> captureInterf
         return dialog.ShowDialog() == true ? dialog.Value : null;
     }
 
+    public SavedDisplayFilter? ChooseSavedFilter(DisplayFilterViewModel filters)
+    {
+        var dialog = new SavedFiltersWindow(filters) { Owner = GetOwner() };
+        return dialog.ShowDialog() == true ? dialog.Chosen : null;
+    }
+
     public CaptureOptions? ChooseCaptureInterface(CaptureOptions? previous)
     {
         var viewModel = captureInterfacesViewModelFactory();

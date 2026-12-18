@@ -18,10 +18,12 @@ public class InspectionCommandTests
     private readonly RecordingAnnouncer _announcer = new();
     private readonly ManualScheduler _ui = new();
     private readonly RecordingClipboard _clipboard = new();
+    private readonly RecordingSettings _settings = new();
 
     private MainWindowViewModel CreateWithPackets(long count = 10)
     {
         var vm = new MainWindowViewModel(_dialogs, _workspace, _announcer, _ui, TestDecoding.Dissector, _clipboard,
+            TestFiltering.Compiler, TestFiltering.Scanner, _settings,
             NullLogger<MainWindowViewModel>.Instance, PtBr);
         _workspace.Packets = new FakePacketStore(count);
         _workspace.Publish(FakeWorkspace.Snapshot(CaptureState.Stopped, count));

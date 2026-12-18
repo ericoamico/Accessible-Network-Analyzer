@@ -30,6 +30,7 @@ public partial class MainWindow : Window
 
         Panes = new PaneNavigator(
         [
+            new NavigablePane("Filtro de exibição", FilterBox),
             new NavigablePane("Lista de pacotes", PacketList),
             new NavigablePane("Detalhes do pacote", PacketDetails),
             new NavigablePane("Hexadecimal", HexView),
@@ -40,10 +41,11 @@ public partial class MainWindow : Window
         var commands = viewModel.Commands;
         commands.Register(AppCommands.NextPane, new RelayCommand(() => Panes.FocusNext()));
         commands.Register(AppCommands.PreviousPane, new RelayCommand(() => Panes.FocusPrevious()));
-        commands.Register(AppCommands.FocusPacketList, new RelayCommand(() => Panes.FocusPane(0)));
-        commands.Register(AppCommands.FocusPacketDetails, new RelayCommand(() => Panes.FocusPane(1)));
-        commands.Register(AppCommands.FocusHexView, new RelayCommand(() => Panes.FocusPane(2)));
-        commands.Register(AppCommands.FocusStatusBar, new RelayCommand(() => Panes.FocusPane(3)));
+        commands.Register(AppCommands.FocusFilter, new RelayCommand(() => Panes.FocusPane(0)));
+        commands.Register(AppCommands.FocusPacketList, new RelayCommand(() => Panes.FocusPane(1)));
+        commands.Register(AppCommands.FocusPacketDetails, new RelayCommand(() => Panes.FocusPane(2)));
+        commands.Register(AppCommands.FocusHexView, new RelayCommand(() => Panes.FocusPane(3)));
+        commands.Register(AppCommands.FocusStatusBar, new RelayCommand(() => Panes.FocusPane(4)));
 
         CommandUiFactory.PopulateMenu(MainMenu, commands);
         CommandUiFactory.ApplyKeyBindings(this, commands);
@@ -53,6 +55,8 @@ public partial class MainWindow : Window
         viewModel.CloseRequested += (_, _) => Close();
         viewModel.PacketNavigationRequested += (_, index) => DataGridFocusHelper.FocusCell(PacketList, index, 0);
         viewModel.Details.HexSelectionRequested += (_, range) => SelectHexFromTree(range.Start, range.Length);
+        viewModel.FilterErrorRequested += (_, range) => ShowFilterError(range.Start, range.Length);
+        viewModel.PacketRevealRequested += (_, index) => RevealPacket(index);
 
         _statusText = new FrozenWhileFocusedText(StatusText, () => viewModel.StatusMessage);
         viewModel.PropertyChanged += (_, e) =>
@@ -82,6 +86,8 @@ public partial class MainWindow : Window
         TrackPane(PacketDetails, MainPane.PacketDetails);
         TrackPane(HexView, MainPane.HexView);
         TrackPane(StatusText, MainPane.Status);
+        TrackPane(FilterBox, MainPane.Filter);
+        FilterBox.PreviewKeyDown += OnFilterPreviewKeyDown;
 
         // Ctrl+C em cada painel copia o item do painel. A associação local tem precedência sobre a cópia nativa
         // da tabela (que copiaria células soltas) e da caixa de texto (que copiaria deslocamentos e ASCII, ou nada sem seleção no status).
@@ -112,6 +118,60 @@ public partial class MainWindow : Window
                 e.CanExecute = true;
                 e.Handled = true;
             }));
+
+    // Teclas da barra de filtro. Sem modificadores, para não interferir na edição (Shift+setas, Ctrl+setas).
+    private void OnFilterPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (Keyboard.Modifiers != ModifierKeys.None)
+        {
+            return;
+        }
+
+        switch (e.Key)
+        {
+            case Key.Enter:
+                _viewModel.ApplyFilterCommand.Execute(null);
+                e.Handled = true;
+                break;
+            case Key.Escape when _viewModel.IsApplyingFilter || _viewModel.Filter.HasUnappliedChanges:
+                _viewModel.CancelFilterCommand.Execute(null);
+                FilterBox.CaretIndex = FilterBox.Text.Length;
+                e.Handled = true;
+                break;
+            case Key.Up or Key.Down:
+                _viewModel.RecallFilterHistory(older: e.Key == Key.Up);
+                FilterBox.CaretIndex = FilterBox.Text.Length;
+                e.Handled = true;
+                break;
+        }
+    }
+
+    // Erro no filtro: o cursor vai para o trecho com problema, para corrigi-lo sem procurar.
+    private void ShowFilterError(int start, int length)
+    {
+        var textLength = FilterBox.Text.Length;
+        start = Math.Clamp(start, 0, textLength);
+        FilterBox.Focus();
+        FilterBox.Select(start, Math.Clamp(length, 0, textLength - start));
+    }
+
+    // Depois de aplicar ou limpar um filtro, a linha selecionada fica visível; o foco só a acompanha se já estava na lista.
+    private void RevealPacket(int index)
+    {
+        if (index < 0 || index >= PacketList.Items.Count)
+        {
+            return;
+        }
+
+        if (PacketList.IsKeyboardFocusWithin)
+        {
+            DataGridFocusHelper.FocusCell(PacketList, index, 0);
+        }
+        else
+        {
+            PacketList.ScrollIntoView(PacketList.Items[index]);
+        }
+    }
 
     private void OnDetailsPreviewKeyDown(object sender, KeyEventArgs e)
     {

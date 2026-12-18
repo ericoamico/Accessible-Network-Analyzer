@@ -15,16 +15,16 @@ namespace NetworkAnalyzer.Accessibility.Tests.Automation;
 [Trait("Category", "UI")]
 public sealed class InspectionTests : IDisposable
 {
-    private const int PacketCount = 30;
+    internal const int PacketCount = 30;
 
     private readonly string _directory = TestEnvironment.CreateDataDirectory();
 
     public void Dispose() => TestEnvironment.TryDelete(_directory);
 
     /// <summary>Pacotes Ethernet/IPv4/UDP de 10.0.0.(i+1):(1024+i) para 192.168.1.1:9999.</summary>
-    private string CreateCapture()
+    internal static string CreateCapture(string directory)
     {
-        var path = Path.Combine(_directory, "inspecao.pcapng");
+        var path = Path.Combine(directory, "inspecao.pcapng");
         using var stream = File.Create(path);
         using var writer = new PcapNgWriter(stream);
         var iface = writer.AddInterface(LinkType.Ethernet, 65535);
@@ -52,7 +52,7 @@ public sealed class InspectionTests : IDisposable
         return path;
     }
 
-    private static string? FocusedRowName(RunningApplication app)
+    internal static string? FocusedRowName(RunningApplication app)
     {
         var element = app.FocusedElement();
         while (element is not null)
@@ -68,11 +68,11 @@ public sealed class InspectionTests : IDisposable
         return null;
     }
 
-    private static AutomationElement Find(RunningApplication app, string automationId) =>
+    internal static AutomationElement Find(RunningApplication app, string automationId) =>
         app.MainWindow.FindFirstDescendant(cf => cf.ByAutomationId(automationId))
         ?? throw new InvalidOperationException($"Elemento '{automationId}' não encontrado.");
 
-    private static RunningApplication LaunchWithPackets(string file)
+    internal static RunningApplication LaunchWithPackets(string file)
     {
         var app = RunningApplication.Launch("--replay", file, "--replay-rate", "1000");
         var grid = Find(app, "PacketList");
@@ -89,7 +89,7 @@ public sealed class InspectionTests : IDisposable
     [Fact]
     public void DetailsTree_ExposesProtocols_AndSelectionHighlightsBytesWithoutMovingFocus()
     {
-        using var app = LaunchWithPackets(CreateCapture());
+        using var app = LaunchWithPackets(CreateCapture(_directory));
         var tree = Find(app, "PacketDetails");
         var hex = Find(app, "HexView");
 
@@ -127,7 +127,7 @@ public sealed class InspectionTests : IDisposable
     [Fact]
     public void GoToPacket_MovesFocusToTheRequestedRow()
     {
-        using var app = LaunchWithPackets(CreateCapture());
+        using var app = LaunchWithPackets(CreateCapture(_directory));
 
         Keyboard.TypeSimultaneously(VirtualKeyShort.CONTROL, VirtualKeyShort.KEY_G);
         Assert.True(

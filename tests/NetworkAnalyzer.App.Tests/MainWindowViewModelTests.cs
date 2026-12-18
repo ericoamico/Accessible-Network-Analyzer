@@ -17,9 +17,11 @@ public class MainWindowViewModelTests
     private readonly RecordingAnnouncer _announcer = new();
     private readonly ManualScheduler _ui = new();
     private readonly RecordingClipboard _clipboard = new();
+    private readonly RecordingSettings _settings = new();
 
     private MainWindowViewModel Create() =>
-        new(_dialogs, _workspace, _announcer, _ui, TestDecoding.Dissector, _clipboard, NullLogger<MainWindowViewModel>.Instance, PtBr);
+        new(_dialogs, _workspace, _announcer, _ui, TestDecoding.Dissector, _clipboard,
+            TestFiltering.Compiler, TestFiltering.Scanner, _settings, NullLogger<MainWindowViewModel>.Instance, PtBr);
 
     private static readonly CaptureOptions EthernetOptions = new() { InterfaceId = "eth0", DisplayName = "Ethernet" };
 
@@ -44,6 +46,11 @@ public class MainWindowViewModelTests
         Assert.Same(vm.CollapseSubtreeCommand, vm.Commands.Get(AppCommands.CollapseSubtree.Id).Command);
         Assert.Same(vm.ReadPacketSummaryCommand, vm.Commands.Get(AppCommands.ReadPacketSummary.Id).Command);
         Assert.Same(vm.ReadCurrentByteCommand, vm.Commands.Get(AppCommands.ReadCurrentByte.Id).Command);
+        Assert.Same(vm.ApplyFilterCommand, vm.Commands.Get(AppCommands.ApplyFilter.Id).Command);
+        Assert.Same(vm.ClearFilterCommand, vm.Commands.Get(AppCommands.ClearFilter.Id).Command);
+        Assert.Same(vm.ApplyFieldAsFilterCommand, vm.Commands.Get(AppCommands.ApplyFieldAsFilter.Id).Command);
+        Assert.Same(vm.SaveFilterCommand, vm.Commands.Get(AppCommands.SaveFilter.Id).Command);
+        Assert.Same(vm.ShowSavedFiltersCommand, vm.Commands.Get(AppCommands.ShowSavedFilters.Id).Command);
         Assert.Same(vm.ShowShortcutsCommand, vm.Commands.Get(AppCommands.ShowShortcuts.Id).Command);
         Assert.Same(vm.ShowAboutCommand, vm.Commands.Get(AppCommands.ShowAbout.Id).Command);
         Assert.Equal(MainWindowViewModel.ApplicationName, vm.Title);
@@ -73,6 +80,7 @@ public class MainWindowViewModelTests
         Assert.NotNull(_dialogs.Shortcuts);
         Assert.Equal(
             ["Arquivo", "Editar", "Editar", "Editar", "Editar", "Editar", "Editar", "Captura", "Captura", "Captura", "Captura", "Captura",
+             "Filtros", "Filtros", "Filtros", "Filtros", "Filtros",
              "Navegar", "Navegar", "Navegar", "Navegar", "Ajuda", "Ajuda"],
             _dialogs.Shortcuts!.Select(r => r.Category));
         Assert.Contains(_dialogs.Shortcuts, r => r.Command == "Atalhos de teclado" && r.Shortcut == "F1");

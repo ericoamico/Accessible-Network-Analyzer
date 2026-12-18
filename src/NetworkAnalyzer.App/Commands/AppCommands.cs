@@ -9,8 +9,9 @@ public static class AppCommands
     public static readonly CommandCategory File = new("file", "_Arquivo", 0);
     public static readonly CommandCategory Edit = new("edit", "_Editar", 1);
     public static readonly CommandCategory Capture = new("capture", "_Captura", 2);
-    public static readonly CommandCategory Navigate = new("navigate", "_Navegar", 3);
-    public static readonly CommandCategory Help = new("help", "Aj_uda", 4);
+    public static readonly CommandCategory Filter = new("filter", "_Filtros", 3);
+    public static readonly CommandCategory Navigate = new("navigate", "_Navegar", 4);
+    public static readonly CommandCategory Help = new("help", "Aj_uda", 5);
 
     public static readonly CommandDefinition Exit = new(
         "file.exit", File, "Sai_r", "Fecha a aplicação.", "Alt+F4");
@@ -57,6 +58,28 @@ public static class AppCommands
         "capture.read-status", Capture, "_Ler estado da captura",
         "Lê o estado da captura: pacotes, descartes, taxa média e duração.", "Ctrl+Shift+I");
 
+    public static readonly CommandDefinition FocusFilter = new(
+        "filter.focus", Filter, "_Ir para a barra de filtro",
+        "Move o foco para a barra de filtro de exibição. Lá, Enter aplica o filtro e as setas para cima e para baixo percorrem o histórico.", "Ctrl+L");
+
+    public static readonly CommandDefinition ApplyFilter = new(
+        "filter.apply", Filter, "_Aplicar filtro",
+        "Aplica o texto da barra de filtro (o mesmo que Enter na barra). Com o texto vazio, remove o filtro.", null);
+
+    public static readonly CommandDefinition ClearFilter = new(
+        "filter.clear", Filter, "_Limpar filtro",
+        "Remove o filtro de exibição e volta a mostrar todos os pacotes, mantendo o pacote selecionado.", "Ctrl+Shift+L");
+
+    public static readonly CommandDefinition ApplyFieldAsFilter = new(
+        "filter.apply-field", Filter, "Aplicar _campo selecionado como filtro",
+        "Cria e aplica um filtro com o campo e o valor selecionados na árvore de detalhes, por exemplo ip.src == 10.0.0.1.", "Ctrl+Shift+F");
+
+    public static readonly CommandDefinition SaveFilter = new(
+        "filter.save", Filter, "_Salvar filtro atual…", "Guarda o filtro da barra com um nome, para usá-lo depois.", null);
+
+    public static readonly CommandDefinition ShowSavedFilters = new(
+        "filter.saved", Filter, "Filtros sal_vos…", "Mostra os filtros salvos para aplicar ou excluir.", null);
+
     public static readonly CommandDefinition NextPane = new(
         "navigate.next-pane", Navigate, "_Próximo painel", "Move o foco para o próximo painel da janela principal.", "F6");
 
@@ -97,13 +120,14 @@ public static class AppCommands
     public static readonly CommandDefinition ShowAbout = new(
         "help.about", Help, "_Sobre o Accessible Network Analyzer", "Mostra a versão e informações da aplicação.", null);
 
-    public static IReadOnlyList<CommandCategory> Categories { get; } = [File, Edit, Capture, Navigate, Help];
+    public static IReadOnlyList<CommandCategory> Categories { get; } = [File, Edit, Capture, Filter, Navigate, Help];
 
     public static IReadOnlyList<CommandDefinition> All { get; } =
     [
         Exit,
         Copy, CopyPacket, Find, FindNext, FindPrevious, GoToPacket,
         ChooseInterface, StartCapture, TogglePause, StopCapture, ReadCaptureStatus,
+        FocusFilter, ApplyFilter, ClearFilter, ApplyFieldAsFilter, SaveFilter, ShowSavedFilters,
         NextPane, PreviousPane, FocusPacketList, FocusPacketDetails, FocusHexView, FocusStatusBar,
         ExpandSubtree, CollapseSubtree, ReadPacketSummary, ReadCurrentByte,
         ShowShortcuts, ShowAbout,

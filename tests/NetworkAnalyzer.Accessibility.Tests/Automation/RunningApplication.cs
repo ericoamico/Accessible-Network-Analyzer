@@ -93,7 +93,7 @@ internal sealed class RunningApplication : IDisposable
         while (element is not null)
         {
             if (!string.IsNullOrEmpty(element.AutomationId)
-                && element.AutomationId is "PacketList" or "PacketDetails" or "HexView" or "StatusText")
+                && element.AutomationId is "FilterBox" or "PacketList" or "PacketDetails" or "HexView" or "StatusText")
             {
                 return element.Name;
             }

@@ -2,6 +2,9 @@ using System.Buffers.Binary;
 using System.Text;
 using Microsoft.Extensions.Logging.Abstractions;
 using NetworkAnalyzer.App.Services;
+using NetworkAnalyzer.App.ViewModels;
+using NetworkAnalyzer.Filtering;
+using NetworkAnalyzer.Filtering.Evaluation;
 using NetworkAnalyzer.Core.Decoding;
 using NetworkAnalyzer.Decoding.Engine;
 using NetworkAnalyzer.Core.Accessibility;
@@ -57,6 +60,56 @@ internal sealed class RecordingDialogs : IDialogService
         InterfacePrompts.Add(previous);
         return InterfaceChoices.Count > 0 ? InterfaceChoices.Dequeue() : null;
     }
+
+    /// <summary>Escolha na janela de filtros salvos: recebe os filtros e devolve o escolhido (nulo simula Fechar).</summary>
+    public Func<DisplayFilterViewModel, SavedDisplayFilter?> SavedFilterChoice { get; set; } = _ => null;
+
+    public int SavedFilterPrompts { get; private set; }
+
+    public SavedDisplayFilter? ChooseSavedFilter(DisplayFilterViewModel filters)
+    {
+        SavedFilterPrompts++;
+        return SavedFilterChoice(filters);
+    }
+}
+
+/// <summary>Configurações em memória, que guardam os valores como o SQLite guardaria (cópia por serialização).</summary>
+internal sealed class RecordingSettings : ISettingsStore
+{
+    private readonly Dictionary<string, string> _values = [];
+
+    public int Writes { get; private set; }
+
+    public bool FailWrites { get; set; }
+
+    public T Get<T>(SettingKey<T> key) =>
+        _values.TryGetValue(key.Name, out var json) ? System.Text.Json.JsonSerializer.Deserialize<T>(json)! : key.DefaultValue;
+
+    public Task SetAsync<T>(SettingKey<T> key, T value, CancellationToken cancellationToken = default)
+    {
+        if (FailWrites)
+        {
+            return Task.FromException(new IOException("Disco cheio."));
+        }
+
+        _values[key.Name] = System.Text.Json.JsonSerializer.Serialize(value);
+        Writes++;
+        return Task.CompletedTask;
+    }
+
+    public Task RemoveAsync<T>(SettingKey<T> key, CancellationToken cancellationToken = default)
+    {
+        _values.Remove(key.Name);
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary>Compilador e varredor de filtros reais, sobre os mesmos dissectores dos testes.</summary>
+internal static class TestFiltering
+{
+    public static IDisplayFilterCompiler Compiler { get; } = new DisplayFilterCompiler(TestDecoding.Registry);
+
+    public static IDisplayFilterScanner Scanner { get; } = new DisplayFilterScanner(TestDecoding.Dissector);
 }
 
 internal sealed class RecordingAnnouncer : IAnnouncementService
@@ -72,7 +125,8 @@ internal sealed class RecordingAnnouncer : IAnnouncementService
 /// <summary>Agendador manual: as ações postadas só executam quando o teste chama <see cref="RunAll"/>.</summary>
 internal sealed class ManualScheduler : IUiScheduler
 {
-    private readonly Queue<Action> _queue = new();
+    // Concorrente: a filtragem e a pesquisa postam de threads do pool, como na aplicação real.
+    private readonly System.Collections.Concurrent.ConcurrentQueue<Action> _queue = new();
 
     public int Pending => _queue.Count;
 
@@ -82,9 +136,9 @@ internal sealed class ManualScheduler : IUiScheduler
     public void RunPending()
     {
         var count = _queue.Count;
-        for (var i = 0; i < count; i++)
+        for (var i = 0; i < count && _queue.TryDequeue(out var action); i++)
         {
-            _queue.Dequeue()();
+            action();
         }
     }
 
@@ -98,6 +152,27 @@ internal sealed class ManualScheduler : IUiScheduler
         }
 
         return count;
+    }
+
+    /// <summary>Executa as ações postadas até a condição valer, esperando o trabalho em segundo plano (no máximo 10 s).</summary>
+    public void RunUntil(Func<bool> condition)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while (true)
+        {
+            RunAll();
+            if (condition())
+            {
+                return;
+            }
+
+            if (DateTime.UtcNow > deadline)
+            {
+                throw new TimeoutException("A condição esperada não foi atingida.");
+            }
+
+            Thread.Sleep(5);
+        }
     }
 }
 
@@ -120,7 +195,10 @@ internal sealed class RecordingClipboard : IClipboardService
 
 internal static class TestDecoding
 {
-    public static IPacketDissector Dissector { get; } = new PacketDissector(DissectorRegistry.CreateDefault(), NullLogger<PacketDissector>.Instance);
+    /// <summary>Um único registro, como na aplicação: os filtros reconhecem os campos pela instância da definição.</summary>
+    public static DissectorRegistry Registry { get; } = DissectorRegistry.CreateDefault();
+
+    public static IPacketDissector Dissector { get; } = new PacketDissector(Registry, NullLogger<PacketDissector>.Instance);
 }
 
 /// <summary>
@@ -193,6 +271,27 @@ internal sealed class FakePacketStore(long count) : IPacketStore
         var bytes = TestPackets.Bytes(index);
         bytes.CopyTo(destination);
         return bytes.Length;
+    }
+
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+}
+
+/// <summary>Armazenamento cuja leitura fica bloqueada até <see cref="Release"/>: simula uma aplicação de filtro demorada.</summary>
+internal sealed class GatedPacketStore(long count) : IPacketStore
+{
+    private readonly FakePacketStore _inner = new(count);
+    private readonly ManualResetEventSlim _gate = new(false);
+
+    public long Count => _inner.Count;
+
+    public void Release() => _gate.Set();
+
+    public PacketRecord GetRecord(long index) => _inner.GetRecord(index);
+
+    public int ReadFrame(long index, Span<byte> destination)
+    {
+        _gate.Wait(TimeSpan.FromSeconds(10));
+        return _inner.ReadFrame(index, destination);
     }
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
