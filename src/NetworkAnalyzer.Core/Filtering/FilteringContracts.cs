@@ -55,3 +55,29 @@ public interface IDisplayFilterCompiler
 {
     DisplayFilterCompilation Compile(string expression);
 }
+
+/// <summary>Resultado da aplicação de um filtro a um trecho do armazenamento.</summary>
+/// <param name="Matches">Índices (0-based, em ordem crescente) dos pacotes que passam no filtro.</param>
+/// <param name="Start">Primeiro índice avaliado.</param>
+/// <param name="End">Índice seguinte ao último avaliado.</param>
+/// <param name="Unreadable">Pacotes cujos bytes não puderam ser lidos; não entram em <paramref name="Matches"/>.</param>
+public sealed record FilterScanResult(IReadOnlyList<long> Matches, long Start, long End, long Unreadable)
+{
+    public long Scanned => End - Start;
+}
+
+/// <summary>Aplica um filtro de exibição aos pacotes armazenados, em segundo plano.</summary>
+public interface IDisplayFilterScanner
+{
+    /// <summary>
+    /// Avalia os pacotes de índice <paramref name="start"/> (inclusivo) a <paramref name="end"/> (exclusivo).
+    /// Lança <see cref="OperationCanceledException"/> se cancelado.
+    /// </summary>
+    Task<FilterScanResult> ScanAsync(
+        Storage.IPacketStore store,
+        IDisplayFilter filter,
+        long start,
+        long end,
+        IProgress<Common.OperationProgress>? progress,
+        CancellationToken cancellationToken);
+}
