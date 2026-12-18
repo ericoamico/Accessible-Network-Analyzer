@@ -14,7 +14,7 @@ O Npcap continua sendo um requisito para captura ao vivo.
 
 ## Decisão
 
-1. **Pacote:** `.zip` autocontido para Windows x64 (inclui o runtime do .NET), gerado pelo workflow `.github/workflows/release.yml` ao enviar uma tag `vMAJOR.MINOR.PATCH[-prévia]`.
+1. **Pacote:** `.zip` autocontido para Windows x64 (inclui o runtime do .NET), gerado pelo workflow `.github/workflows/release.yml` ao enviar uma tag `vMAJOR.MINOR.PATCH[-prévia]` ou ao dispará-lo pela aba Actions informando a versão (nesse caso, o próprio workflow cria a tag no commit testado).
    - O workflow roda os testes (exceto os FlaUI, que já rodam no CI), publica com `-p:Version=<tag>` e `-p:ReleaseChannel=github`, e anexa o pacote e o arquivo `.sha256` à release.
    - Tags com sufixo viram pré-lançamentos.
    - Sem instalador e sem MSIX por enquanto: basta extrair o pacote em uma pasta do usuário.

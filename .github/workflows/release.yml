@@ -1,10 +1,18 @@
 name: Release
 
-# Publica uma release ao enviar uma tag vMAJOR.MINOR.PATCH[-prévia], por exemplo v0.4.0-preview.1.
+# Publica uma release de duas formas:
+# - enviando uma tag vMAJOR.MINOR.PATCH[-prévia], por exemplo v0.4.0-preview.1;
+# - pela aba Actions, em "Release" > "Run workflow", informando a versão: o workflow cria a tag no commit do branch escolhido.
 # O pacote (.zip autocontido para Windows x64) e o SHA-256 dele são o que o atualizador da aplicação procura.
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      versao:
+        description: "Versão a publicar, com v (por exemplo v0.4.0-preview.1)"
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -28,11 +36,12 @@ jobs:
         id: version
         shell: pwsh
         run: |
-          $tag = '${{ github.ref_name }}'
+          $tag = if ('${{ github.event_name }}' -eq 'workflow_dispatch') { '${{ inputs.versao }}'.Trim() } else { '${{ github.ref_name }}' }
           if ($tag -notmatch '^v(?<version>(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?<pre>-[0-9A-Za-z.-]+)?)$') {
             throw "A tag '$tag' não segue o formato vMAJOR.MINOR.PATCH[-prévia]."
           }
           $version = $Matches['version']
+          "tag=$tag" >> $env:GITHUB_OUTPUT
           "version=$version" >> $env:GITHUB_OUTPUT
           "prerelease=$(if ($Matches['pre']) { 'true' } else { 'false' })" >> $env:GITHUB_OUTPUT
           "package=AccessibleNetworkAnalyzer-$version-win-x64.zip" >> $env:GITHUB_OUTPUT
@@ -91,8 +100,10 @@ jobs:
           SHA-256 do pacote: veja ``$package.sha256``.
           "@
           Set-Content -LiteralPath artifacts/notes.md -Value $notes -Encoding utf8
-          $arguments = @('release', 'create', '${{ github.ref_name }}', "artifacts/$package", "artifacts/$package.sha256",
-            '--title', "Accessible Network Analyzer $version", '--notes-file', 'artifacts/notes.md', '--verify-tag')
+          $arguments = @('release', 'create', '${{ steps.version.outputs.tag }}', "artifacts/$package", "artifacts/$package.sha256",
+            '--title', "Accessible Network Analyzer $version", '--notes-file', 'artifacts/notes.md')
+          # Disparo manual: a tag ainda não existe e é criada no commit testado; com tag enviada, ela precisa existir.
+          if ('${{ github.event_name }}' -eq 'workflow_dispatch') { $arguments += @('--target', $env:GITHUB_SHA) } else { $arguments += '--verify-tag' }
           if ('${{ steps.version.outputs.prerelease }}' -eq 'true') { $arguments += '--prerelease' }
           gh @arguments
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

@@ -28,7 +28,7 @@ Baixe o `.zip` da [release mais recente](https://github.com/ericoamico/Accessibl
 
 A aplicação procura versões novas uma vez por dia e avisa com um único anúncio. **Ajuda > Verificar atualizações** baixa a versão nova, confere o SHA-256 e reabre a aplicação já atualizada, sem pedir privilégios de administrador. Os detalhes estão na [ADR-0011](docs/adr/0011-distribuicao-e-atualizacao.md).
 
-Para publicar uma versão, envie uma tag `vMAJOR.MINOR.PATCH[-prévia]` (por exemplo `v0.4.0-preview.1`). O workflow de release testa, gera o pacote e cria a release.
+Para publicar uma versão, abra a aba **Actions** do repositório, escolha **Release**, depois **Run workflow**, e informe a versão (por exemplo `v0.4.0-preview.1`). Outra forma é enviar uma tag com esse nome. O workflow testa, gera o pacote e cria a release.
 
 ## Requisitos
 
