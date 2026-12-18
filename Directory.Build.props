@@ -14,7 +14,8 @@
     <Deterministic>true</Deterministic>
     <Company>Accessible Network Analyzer</Company>
     <Product>Accessible Network Analyzer</Product>
-    <Version>0.1.0</Version>
+    <!-- Compilações locais; o workflow de release substitui pela versão da tag (-p:Version=...). -->
+    <Version>0.4.0-dev</Version>
     <NeutralLanguage>pt-BR</NeutralLanguage>
   </PropertyGroup>
 

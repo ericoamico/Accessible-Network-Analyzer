@@ -117,6 +117,10 @@ public static class AppCommands
     public static readonly CommandDefinition ShowShortcuts = new(
         "help.shortcuts", Help, "_Atalhos de teclado", "Mostra a lista de atalhos de teclado disponíveis.", "F1");
 
+    public static readonly CommandDefinition CheckForUpdates = new(
+        "help.updates", Help, "_Verificar atualizações…",
+        "Procura uma versão nova do Accessible Network Analyzer e, se houver, oferece baixá-la e instalá-la.", null);
+
     public static readonly CommandDefinition ShowAbout = new(
         "help.about", Help, "_Sobre o Accessible Network Analyzer", "Mostra a versão e informações da aplicação.", null);
 
@@ -130,6 +134,6 @@ public static class AppCommands
         FocusFilter, ApplyFilter, ClearFilter, ApplyFieldAsFilter, SaveFilter, ShowSavedFilters,
         NextPane, PreviousPane, FocusPacketList, FocusPacketDetails, FocusHexView, FocusStatusBar,
         ExpandSubtree, CollapseSubtree, ReadPacketSummary, ReadCurrentByte,
-        ShowShortcuts, ShowAbout,
+        ShowShortcuts, CheckForUpdates, ShowAbout,
     ];
 }

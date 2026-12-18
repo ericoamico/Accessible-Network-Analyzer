@@ -12,6 +12,7 @@ using NetworkAnalyzer.Core.Capture;
 using NetworkAnalyzer.Core.Filtering;
 using NetworkAnalyzer.Core.Packets;
 using NetworkAnalyzer.Core.Storage;
+using NetworkAnalyzer.Core.Updates;
 using NetworkAnalyzer.Core.Workspace;
 
 namespace NetworkAnalyzer.App.Tests;
@@ -101,6 +102,63 @@ internal sealed class RecordingSettings : ISettingsStore
     {
         _values.Remove(key.Name);
         return Task.CompletedTask;
+    }
+}
+
+/// <summary>Atualizador falso: devolve o resultado configurado e registra downloads e instalações.</summary>
+internal sealed class FakeUpdateService : IUpdateService
+{
+    public SemanticVersion CurrentVersion { get; set; } = SemanticVersion.Parse("0.4.0-preview.1");
+
+    public UpdateInstallBlocker InstallBlocker { get; set; } = UpdateInstallBlocker.None;
+
+    public string InstallDirectory { get; set; } = @"C:\Apps\ANA";
+
+    public UpdateRelease? Available { get; set; }
+
+    public UpdateException? CheckFailure { get; set; }
+
+    public UpdateException? DownloadFailure { get; set; }
+
+    public UpdateInstallResult? LastInstall { get; set; }
+
+    public int Checks { get; private set; }
+
+    public List<UpdateRelease> Downloads { get; } = [];
+
+    public List<(PreparedUpdate Update, int ProcessId)> Launches { get; } = [];
+
+    public static UpdateRelease Release(string version, string notes = "Correções.") =>
+        new(SemanticVersion.Parse(version), "v" + version, "Versão " + version, notes,
+            new Uri($"https://github.com/dono/projeto/releases/tag/v{version}"),
+            new Uri($"https://github.com/dono/projeto/releases/download/v{version}/pacote-win-x64.zip"), "pacote-win-x64.zip", 1000,
+            new Uri($"https://github.com/dono/projeto/releases/download/v{version}/pacote-win-x64.zip.sha256"), true, null);
+
+    public Task<UpdateCheckResult> CheckAsync(CancellationToken cancellationToken)
+    {
+        Checks++;
+        return CheckFailure is not null ? Task.FromException<UpdateCheckResult>(CheckFailure) : Task.FromResult(new UpdateCheckResult(CurrentVersion, Available));
+    }
+
+    public Task<PreparedUpdate> DownloadAsync(UpdateRelease release, IProgress<Core.Common.OperationProgress>? progress, CancellationToken cancellationToken)
+    {
+        Downloads.Add(release);
+        if (DownloadFailure is not null)
+        {
+            return Task.FromException<PreparedUpdate>(DownloadFailure);
+        }
+
+        progress?.Report(new Core.Common.OperationProgress("Baixando atualização", release.PackageSize / 2, release.PackageSize));
+        return Task.FromResult(new PreparedUpdate(release, @"C:\dados\updates\app"));
+    }
+
+    public void LaunchInstaller(PreparedUpdate update, int processIdToWaitFor) => Launches.Add((update, processIdToWaitFor));
+
+    public UpdateInstallResult? ConsumeLastInstallResult()
+    {
+        var result = LastInstall;
+        LastInstall = null;
+        return result;
     }
 }
 

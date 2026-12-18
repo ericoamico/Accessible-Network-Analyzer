@@ -26,6 +26,11 @@
     <PackageReference Include="Microsoft.Extensions.Logging.Debug" />
   </ItemGroup>
 
+  <!-- O workflow de release publica com -p:ReleaseChannel=github; só essas cópias se atualizam sozinhas. -->
+  <ItemGroup Condition="'$(ReleaseChannel)' != ''">
+    <AssemblyMetadata Include="ReleaseChannel" Value="$(ReleaseChannel)" />
+  </ItemGroup>
+
   <ItemGroup>
     <InternalsVisibleTo Include="NetworkAnalyzer.App.Tests" />
     <InternalsVisibleTo Include="NetworkAnalyzer.Accessibility.Tests" />

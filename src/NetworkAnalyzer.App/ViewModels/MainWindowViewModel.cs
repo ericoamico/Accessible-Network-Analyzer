@@ -11,6 +11,7 @@ using NetworkAnalyzer.Core.Capture;
 using NetworkAnalyzer.Core.Decoding;
 using NetworkAnalyzer.Core.Filtering;
 using NetworkAnalyzer.Core.Storage;
+using NetworkAnalyzer.Core.Updates;
 using NetworkAnalyzer.Core.Workspace;
 
 namespace NetworkAnalyzer.App.ViewModels;
@@ -37,6 +38,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private readonly IDialogService _dialogs;
     private readonly ICaptureWorkspace _workspace;
     private readonly IAnnouncementService _announcer;
+    private readonly ISettingsStore _settings;
+    private readonly IUpdateService _updates;
     private readonly IUiScheduler _ui;
     private readonly IPacketDissector _dissector;
     private readonly IClipboardService _clipboard;
@@ -69,6 +72,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         IDisplayFilterCompiler filterCompiler,
         IDisplayFilterScanner filterScanner,
         ISettingsStore settings,
+        IUpdateService updates,
         ILogger<MainWindowViewModel> logger,
         CultureInfo? culture = null)
     {
@@ -81,6 +85,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(filterCompiler);
         ArgumentNullException.ThrowIfNull(filterScanner);
         ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(updates);
         ArgumentNullException.ThrowIfNull(logger);
         _dialogs = dialogs;
         _workspace = workspace;
@@ -89,6 +94,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _dissector = dissector;
         _clipboard = clipboard;
         _scanner = filterScanner;
+        _settings = settings;
+        _updates = updates;
         _logger = logger;
         _culture = culture ?? CultureInfo.CurrentCulture;
         Packets = new PacketListCollection(new PacketRowFactory(dissector, _culture));
@@ -118,6 +125,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Commands.Register(AppCommands.ReadPacketSummary, ReadPacketSummaryCommand);
         Commands.Register(AppCommands.ReadCurrentByte, ReadCurrentByteCommand);
         Commands.Register(AppCommands.ShowShortcuts, ShowShortcutsCommand);
+        Commands.Register(AppCommands.CheckForUpdates, CheckForUpdatesCommand);
         Commands.Register(AppCommands.ShowAbout, ShowAboutCommand);
 
         workspace.SnapshotPublished += OnSnapshotPublished;
@@ -242,7 +250,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     [RelayCommand]
     private void ReadCaptureStatus() =>
-        _announcer.Announce(CaptureStatusFormatter.Format(_workspace.Current, _culture, detailed: true) + FilterStatusSuffix(), AnnouncementImportance.Normal);
+        _announcer.Announce(CaptureStatusFormatter.Format(_workspace.Current, _culture, detailed: true) + StatusSuffix(), AnnouncementImportance.Normal);
 
     [RelayCommand]
     private void ShowShortcuts() => _dialogs.ShowShortcuts(BuildShortcutRows());
@@ -628,7 +636,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         var remaining = Packets.GrowTo(store.Count, MaxRowsPerUpdate);
         AnnounceChanges(_applied, snapshot);
         _applied = snapshot;
-        StatusMessage = CaptureStatusFormatter.Format(snapshot, _culture) + FilterStatusSuffix();
+        StatusMessage = CaptureStatusFormatter.Format(snapshot, _culture) + StatusSuffix();
 
         if (remaining > 0)
         {

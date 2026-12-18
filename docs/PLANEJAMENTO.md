@@ -693,7 +693,7 @@ Cada etapa termina com: **código compilável, testes passando, documento de dec
 - *Profiling* e testes de carga (1 milhão e 5 milhões de pacotes).
 - Bateria completa de acessibilidade (FlaUI + Accessibility Insights) e roteiros NVDA e Narrador.
 - Tela de configurações (verbosidade de anúncios, colunas, atalhos configuráveis) e tema de alto contraste e escala de fonte (baixa visão).
-- Distribuição: MSIX ou instalador e *self-contained* `win-x64`, com página de dependência do Npcap.
+- Distribuição: MSIX ou instalador e *self-contained* `win-x64`, com página de dependência do Npcap. Já antecipado: pacote `.zip` autocontido publicado por tag e atualizador automático ([ADR-0011](adr/0011-distribuicao-e-atualizacao.md)); falta assinatura de código e instalador.
 
 ---
 

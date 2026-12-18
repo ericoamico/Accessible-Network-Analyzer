@@ -14,3 +14,4 @@ Cada decisão relevante fica registrada em um arquivo numerado, com contexto, de
 | [0008](0008-motor-de-dissecacao-implementacao.md) | Implementação do motor de dissecação | Aceita |
 | [0009](0009-acessibilidade-da-inspecao.md) | Acessibilidade da inspeção de pacotes | Aceita |
 | [0010](0010-filtros-de-exibicao.md) | Filtros de exibição | Aceita |
+| [0011](0011-distribuicao-e-atualizacao.md) | Distribuição e atualização automática | Aceita |

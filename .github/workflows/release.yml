@@ -1,0 +1,98 @@
+name: Release
+
+# Publica uma release ao enviar uma tag vMAJOR.MINOR.PATCH[-prévia], por exemplo v0.4.0-preview.1.
+# O pacote (.zip autocontido para Windows x64) e o SHA-256 dele são o que o atualizador da aplicação procura.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+env:
+  DOTNET_NOLOGO: "1"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  TESTINGPLATFORM_TELEMETRY_OPTOUT: "1"
+
+jobs:
+  release:
+    name: Publicar release (Windows x64)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Ler a versão da tag
+        id: version
+        shell: pwsh
+        run: |
+          $tag = '${{ github.ref_name }}'
+          if ($tag -notmatch '^v(?<version>(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?<pre>-[0-9A-Za-z.-]+)?)$') {
+            throw "A tag '$tag' não segue o formato vMAJOR.MINOR.PATCH[-prévia]."
+          }
+          $version = $Matches['version']
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "prerelease=$(if ($Matches['pre']) { 'true' } else { 'false' })" >> $env:GITHUB_OUTPUT
+          "package=AccessibleNetworkAnalyzer-$version-win-x64.zip" >> $env:GITHUB_OUTPUT
+
+      - name: Build
+        run: dotnet build AccessibleNetworkAnalyzer.slnx -c Release
+
+      - name: Testes (unitários, ViewModels e acessibilidade no processo)
+        shell: pwsh
+        run: |
+          foreach ($project in 'Core','Storage','Capture','Decoding','Filtering','Infrastructure','Architecture','App') {
+            dotnet test --project "tests/NetworkAnalyzer.$project.Tests" -c Release --no-build
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          dotnet test --project tests/NetworkAnalyzer.Accessibility.Tests -c Release --no-build --filter-not-trait "Category=UI"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Publicar a aplicação (autocontida, win-x64)
+        run: >
+          dotnet publish src/NetworkAnalyzer.App/NetworkAnalyzer.App.csproj -c Release -r win-x64 --self-contained true
+          -p:Version=${{ steps.version.outputs.version }} -p:ReleaseChannel=github -o artifacts/publish
+
+      - name: Compactar e calcular o SHA-256
+        shell: pwsh
+        run: |
+          $package = 'artifacts/${{ steps.version.outputs.package }}'
+          if (-not (Test-Path 'artifacts/publish/NetworkAnalyzer.App.exe')) { throw 'O executável não foi publicado.' }
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          [System.IO.Compression.ZipFile]::CreateFromDirectory((Resolve-Path 'artifacts/publish').Path, (Join-Path $PWD $package), [System.IO.Compression.CompressionLevel]::Optimal, $false)
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $package).Hash.ToLowerInvariant()
+          "$hash  ${{ steps.version.outputs.package }}" | Set-Content -LiteralPath "$package.sha256" -Encoding ascii -NoNewline
+          Write-Host "SHA-256: $hash"
+
+      - name: Criar a release no GitHub
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = '${{ steps.version.outputs.version }}'
+          $package = '${{ steps.version.outputs.package }}'
+          $notes = @"
+          ## Accessible Network Analyzer $version
+
+          Analisador de tráfego de rede para Windows, feito para uso com leitores de tela (NVDA e Narrador).
+
+          ### Instalação
+
+          1. Baixe ``$package`` e extraia em uma pasta sua, por exemplo ``%LOCALAPPDATA%\Programs\AccessibleNetworkAnalyzer``. Não use ``Arquivos de Programas``: lá a aplicação não consegue se atualizar sozinha.
+          2. Execute ``NetworkAnalyzer.App.exe``. O Windows SmartScreen pode avisar que o aplicativo não é reconhecido (ele não é assinado): escolha "Mais informações" e "Executar assim mesmo".
+          3. Para captura ao vivo, instale o [Npcap](https://npcap.com/#download). Ele não vem no pacote porque a licença gratuita não permite redistribuí-lo. Reproduzir arquivos não exige o Npcap.
+
+          ### Atualizações
+
+          A aplicação procura versões novas uma vez por dia e avisa com um único anúncio. Para instalar, use **Ajuda > Verificar atualizações**: ela baixa o pacote, confere o SHA-256 e reabre já atualizada.
+
+          SHA-256 do pacote: veja ``$package.sha256``.
+          "@
+          Set-Content -LiteralPath artifacts/notes.md -Value $notes -Encoding utf8
+          $arguments = @('release', 'create', '${{ github.ref_name }}', "artifacts/$package", "artifacts/$package.sha256",
+            '--title', "Accessible Network Analyzer $version", '--notes-file', 'artifacts/notes.md', '--verify-tag')
+          if ('${{ steps.version.outputs.prerelease }}' -eq 'true') { $arguments += '--prerelease' }
+          gh @arguments
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

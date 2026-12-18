@@ -22,6 +22,14 @@ Abrir e gravar arquivos e as janelas de análise chegam nas próximas etapas. Ve
 - [Atalhos de teclado](docs/ATALHOS.md)
 - Roteiros de teste manual com NVDA e Narrador: [Etapa 1](docs/acessibilidade/roteiro-etapa-1.md), [Etapa 2](docs/acessibilidade/roteiro-etapa-2.md), [Etapa 3](docs/acessibilidade/roteiro-etapa-3.md), [Etapa 4](docs/acessibilidade/roteiro-etapa-4.md)
 
+## Instalar e atualizar
+
+Baixe o `.zip` da [release mais recente](https://github.com/ericoamico/Accessible-Network-Analyzer/releases) e extraia em uma pasta sua, por exemplo `%LOCALAPPDATA%\Programs\AccessibleNetworkAnalyzer`. Depois execute `NetworkAnalyzer.App.exe`. O executável não é assinado: o Windows SmartScreen pode pedir "Mais informações" e "Executar assim mesmo".
+
+A aplicação procura versões novas uma vez por dia e avisa com um único anúncio. **Ajuda > Verificar atualizações** baixa a versão nova, confere o SHA-256 e reabre a aplicação já atualizada, sem pedir privilégios de administrador. Os detalhes estão na [ADR-0011](docs/adr/0011-distribuicao-e-atualizacao.md).
+
+Para publicar uma versão, envie uma tag `vMAJOR.MINOR.PATCH[-prévia]` (por exemplo `v0.4.0-preview.1`). O workflow de release testa, gera o pacote e cria a release.
+
 ## Requisitos
 
 - Windows 10 ou 11 x64 para executar a aplicação

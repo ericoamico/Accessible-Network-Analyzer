@@ -18,11 +18,12 @@ public class FilteringCommandTests
     private readonly ManualScheduler _ui = new();
     private readonly RecordingClipboard _clipboard = new();
     private readonly RecordingSettings _settings = new();
+    private readonly FakeUpdateService _updates = new();
 
     private MainWindowViewModel CreateWithPackets(long count = 10, CaptureState state = CaptureState.Stopped)
     {
         var vm = new MainWindowViewModel(_dialogs, _workspace, _announcer, _ui, TestDecoding.Dissector, _clipboard,
-            TestFiltering.Compiler, TestFiltering.Scanner, _settings, NullLogger<MainWindowViewModel>.Instance, PtBr);
+            TestFiltering.Compiler, TestFiltering.Scanner, _settings, _updates, NullLogger<MainWindowViewModel>.Instance, PtBr);
         _workspace.Packets = new FakePacketStore(count);
         _workspace.Publish(FakeWorkspace.Snapshot(state, count));
         _ui.RunAll();
@@ -164,7 +165,7 @@ public class FilteringCommandTests
     public async Task SlowApply_AnnouncesProgressOnce_AndEscCancelsKeepingTheList()
     {
         var vm = new MainWindowViewModel(_dialogs, _workspace, _announcer, _ui, TestDecoding.Dissector, _clipboard,
-            TestFiltering.Compiler, TestFiltering.Scanner, _settings, NullLogger<MainWindowViewModel>.Instance, PtBr);
+            TestFiltering.Compiler, TestFiltering.Scanner, _settings, _updates, NullLogger<MainWindowViewModel>.Instance, PtBr);
         var store = new GatedPacketStore(10);
         _workspace.Packets = store;
         _workspace.Publish(FakeWorkspace.Snapshot(CaptureState.Stopped, 10));

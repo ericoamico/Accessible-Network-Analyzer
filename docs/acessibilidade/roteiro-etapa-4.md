@@ -53,3 +53,13 @@ src/NetworkAnalyzer.App/bin/Release/net10.0-windows/NetworkAnalyzer.App.exe --re
 |---|---|---|
 | D1 | Iniciar uma captura ao vivo (Ctrl+E), aplicar `dns` e gerar consultas DNS (por exemplo, `nslookup exemplo.com` em um terminal) | Os pacotes DNS aparecem na lista à medida que chegam, sem anúncio por pacote e sem mover o foco. |
 | D2 | Parar e iniciar outra captura | O filtro continua em vigor e a barra mantém o texto. |
+
+## Parte E: atualizações (só com o pacote de uma release)
+
+| # | Ação | Resultado esperado |
+|---|---|---|
+| E1 | Abrir uma versão antiga quando houver uma mais nova publicada | Depois de alguns segundos, um único anúncio: "Nova versão X disponível. Para instalar, use o menu Ajuda, Verificar atualizações." Nenhuma janela abre e o foco não muda. |
+| E2 | Ajuda > Verificar atualizações | Anuncia "Procurando atualizações…". Abre a confirmação com a versão e as novidades, legível com setas ou NVDA+B. |
+| E3 | Confirmar | Anuncia "Baixando a versão X…". Ctrl+4 mostra a porcentagem no status. A aplicação fecha e abre de novo e anuncia "Atualização concluída. Você está usando a versão X.". |
+| E4 | Verificar de novo | Anuncia "Você já usa a versão mais recente, X.". |
+| E5 | Sem internet, Ajuda > Verificar atualizações | Uma mensagem de erro explica o problema; a aplicação continua normalmente. |

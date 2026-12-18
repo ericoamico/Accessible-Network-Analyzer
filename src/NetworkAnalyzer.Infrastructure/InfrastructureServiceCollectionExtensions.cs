@@ -1,7 +1,9 @@
 using Microsoft.Extensions.DependencyInjection;
 using NetworkAnalyzer.Core.Common;
+using NetworkAnalyzer.Core.Updates;
 using NetworkAnalyzer.Core.Workspace;
 using NetworkAnalyzer.Infrastructure.Platform;
+using NetworkAnalyzer.Infrastructure.Updates;
 using NetworkAnalyzer.Infrastructure.Workspace;
 
 namespace NetworkAnalyzer.Infrastructure;
@@ -27,6 +29,16 @@ public static class InfrastructureServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
         services.AddSingleton<ICaptureWorkspace, CaptureWorkspace>();
+        return services;
+    }
+
+    /// <summary>Registra o atualizador baseado nas releases do GitHub.</summary>
+    public static IServiceCollection AddUpdates(this IServiceCollection services, UpdateOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(options);
+        services.AddSingleton(options);
+        services.AddSingleton<IUpdateService, GitHubUpdateService>();
         return services;
     }
 }

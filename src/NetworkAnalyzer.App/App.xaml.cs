@@ -35,6 +35,8 @@ public partial class App : Application
             MainWindow = window;
             window.Show();
 
+            _ = ((MainWindowViewModel)window.DataContext).RunStartupUpdateTasksAsync();
+
             if (startup.Replay is { } replay)
             {
                 _logger.LogInformation("Reprodução solicitada pela linha de comando: {File}.", replay.FilePath);

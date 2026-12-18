@@ -18,6 +18,7 @@
 |---|---|---|
 | Sair | Alt+F4 | Disponível |
 | Mostrar atalhos de teclado | F1 | Disponível |
+| Verificar atualizações | Sem atalho (menu Ajuda) | Disponível |
 
 ## Navegação
 

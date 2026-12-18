@@ -18,10 +18,11 @@ public class MainWindowViewModelTests
     private readonly ManualScheduler _ui = new();
     private readonly RecordingClipboard _clipboard = new();
     private readonly RecordingSettings _settings = new();
+    private readonly FakeUpdateService _updates = new();
 
     private MainWindowViewModel Create() =>
         new(_dialogs, _workspace, _announcer, _ui, TestDecoding.Dissector, _clipboard,
-            TestFiltering.Compiler, TestFiltering.Scanner, _settings, NullLogger<MainWindowViewModel>.Instance, PtBr);
+            TestFiltering.Compiler, TestFiltering.Scanner, _settings, _updates, NullLogger<MainWindowViewModel>.Instance, PtBr);
 
     private static readonly CaptureOptions EthernetOptions = new() { InterfaceId = "eth0", DisplayName = "Ethernet" };
 
@@ -52,6 +53,7 @@ public class MainWindowViewModelTests
         Assert.Same(vm.SaveFilterCommand, vm.Commands.Get(AppCommands.SaveFilter.Id).Command);
         Assert.Same(vm.ShowSavedFiltersCommand, vm.Commands.Get(AppCommands.ShowSavedFilters.Id).Command);
         Assert.Same(vm.ShowShortcutsCommand, vm.Commands.Get(AppCommands.ShowShortcuts.Id).Command);
+        Assert.Same(vm.CheckForUpdatesCommand, vm.Commands.Get(AppCommands.CheckForUpdates.Id).Command);
         Assert.Same(vm.ShowAboutCommand, vm.Commands.Get(AppCommands.ShowAbout.Id).Command);
         Assert.Equal(MainWindowViewModel.ApplicationName, vm.Title);
         Assert.False(string.IsNullOrWhiteSpace(vm.StatusMessage));
@@ -81,7 +83,7 @@ public class MainWindowViewModelTests
         Assert.Equal(
             ["Arquivo", "Editar", "Editar", "Editar", "Editar", "Editar", "Editar", "Captura", "Captura", "Captura", "Captura", "Captura",
              "Filtros", "Filtros", "Filtros", "Filtros", "Filtros",
-             "Navegar", "Navegar", "Navegar", "Navegar", "Ajuda", "Ajuda"],
+             "Navegar", "Navegar", "Navegar", "Navegar", "Ajuda", "Ajuda", "Ajuda"],
             _dialogs.Shortcuts!.Select(r => r.Category));
         Assert.Contains(_dialogs.Shortcuts, r => r.Command == "Atalhos de teclado" && r.Shortcut == "F1");
         Assert.Contains(_dialogs.Shortcuts, r => r.Shortcut == "Sem atalho");

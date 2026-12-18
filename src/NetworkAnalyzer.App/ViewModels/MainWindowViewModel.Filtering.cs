@@ -429,7 +429,10 @@ public sealed partial class MainWindowViewModel
     }
 
     private void RefreshStatus() =>
-        StatusMessage = CaptureStatusFormatter.Format(_applied, _culture) + FilterStatusSuffix();
+        StatusMessage = CaptureStatusFormatter.Format(_applied, _culture) + StatusSuffix();
+
+    /// <summary>Complementos do status: filtro e download de atualização.</summary>
+    private string StatusSuffix() => FilterStatusSuffix() + UpdateStatusSuffix();
 
     /// <summary>Progresso entregue na thread da interface, sem depender de um contexto de sincronização.</summary>
     private sealed class UiProgress(IUiScheduler ui, Action<OperationProgress> handler) : IProgress<OperationProgress>
