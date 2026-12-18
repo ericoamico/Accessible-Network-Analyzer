@@ -13,6 +13,7 @@ internal sealed class EthernetDissector : ProtocolDissector
 
     private readonly FieldDefinition _destination;
     private readonly FieldDefinition _source;
+    private readonly FieldDefinition _address;
     private readonly FieldDefinition _type;
     private readonly FieldDefinition _length;
     private readonly FieldDefinition _destinationGroup;
@@ -23,6 +24,7 @@ internal sealed class EthernetDissector : ProtocolDissector
     {
         _destination = Field("eth.dst", "Destino", FieldType.MacAddress);
         _source = Field("eth.src", "Origem", FieldType.MacAddress);
+        _address = Field("eth.addr", "Endereço (origem ou destino)", FieldType.MacAddress);
         _type = Field("eth.type", "Tipo (EtherType)", FieldType.UInt16, IntegerDisplay.Hexadecimal, Names.EtherTypes);
         _length = Field("eth.len", "Tamanho (IEEE 802.3)", FieldType.UInt16);
         _destinationGroup = Field("eth.dst.ig", "Endereço de grupo (multicast ou broadcast)", FieldType.Boolean);
@@ -50,6 +52,8 @@ internal sealed class EthernetDissector : ProtocolDissector
         context.AddAddress(_destination, offset, 6, destination);
         context.AddBoolean(_destinationGroup, offset, 1, (data[offset] & 0x01) != 0);
         context.AddAddress(_source, offset + 6, 6, source);
+        context.AddHidden(_address, FieldValue.FromAddress(source), offset + 6, 6);
+        context.AddHidden(_address, FieldValue.FromAddress(destination), offset, 6);
         context.AddBoolean(_sourceLocal, offset + 6, 1, (data[offset + 6] & 0x02) != 0);
 
         var payloadOffset = offset + HeaderLength;

@@ -51,6 +51,7 @@ internal sealed class IPv4Dissector : ProtocolDissector
     private readonly FieldDefinition _checksum;
     private readonly FieldDefinition _source;
     private readonly FieldDefinition _destination;
+    private readonly FieldDefinition _address;
     private readonly FieldDefinition _optionType;
     private readonly FieldDefinition _optionLength;
 
@@ -74,6 +75,7 @@ internal sealed class IPv4Dissector : ProtocolDissector
         _checksum = Field("ip.checksum", "Soma de verificação do cabeçalho (não verificada)", FieldType.UInt16, IntegerDisplay.Hexadecimal);
         _source = Field("ip.src", "Origem", FieldType.IPv4Address);
         _destination = Field("ip.dst", "Destino", FieldType.IPv4Address);
+        _address = Field("ip.addr", "Endereço (origem ou destino)", FieldType.IPv4Address);
         _optionType = Field("ip.opt.type", "Tipo da opção", FieldType.UInt8, valueNames: OptionNames);
         _optionLength = Field("ip.opt.len", "Tamanho da opção", FieldType.UInt8);
     }
@@ -142,6 +144,8 @@ internal sealed class IPv4Dissector : ProtocolDissector
         context.AddUInt(_checksum, offset + 10, 2, BinaryPrimitives.ReadUInt16BigEndian(data.Slice(offset + 10, 2)));
         context.AddAddress(_source, offset + 12, 4, source);
         context.AddAddress(_destination, offset + 16, 4, destination);
+        context.AddHidden(_address, FieldValue.FromAddress(source), offset + 12, 4);
+        context.AddHidden(_address, FieldValue.FromAddress(destination), offset + 16, 4);
 
         if (!context.Require(offset, headerLength, limit, "Opções IPv4"))
         {

@@ -34,6 +34,7 @@ internal sealed class TcpDissector : ProtocolDissector
 
     private readonly FieldDefinition _sourcePort;
     private readonly FieldDefinition _destinationPort;
+    private readonly FieldDefinition _port;
     private readonly FieldDefinition _sequence;
     private readonly FieldDefinition _nextSequence;
     private readonly FieldDefinition _acknowledgment;
@@ -67,6 +68,7 @@ internal sealed class TcpDissector : ProtocolDissector
     {
         _sourcePort = Field("tcp.srcport", "Porta de origem", FieldType.UInt16, valueNames: Names.Ports);
         _destinationPort = Field("tcp.dstport", "Porta de destino", FieldType.UInt16, valueNames: Names.Ports);
+        _port = Field("tcp.port", "Porta (origem ou destino)", FieldType.UInt16, valueNames: Names.Ports);
         _sequence = Field("tcp.seq", "Número de sequência", FieldType.UInt32);
         _nextSequence = Field("tcp.nxtseq", "Próximo número de sequência", FieldType.UInt32);
         _acknowledgment = Field("tcp.ack", "Número de confirmação", FieldType.UInt32);
@@ -123,6 +125,8 @@ internal sealed class TcpDissector : ProtocolDissector
             context.BuildsTree ? string.Create(CultureInfo.InvariantCulture, $"Porta de origem: {sourcePort}, Porta de destino: {destinationPort}, Sinalizadores: {flagText}") : null);
         context.AddUInt(_sourcePort, offset, 2, sourcePort);
         context.AddUInt(_destinationPort, offset + 2, 2, destinationPort);
+        context.AddHidden(_port, FieldValue.FromUnsigned(sourcePort), offset, 2);
+        context.AddHidden(_port, FieldValue.FromUnsigned(destinationPort), offset + 2, 2);
         context.AddUInt(_sequence, offset + 4, 4, sequence);
         context.AddUInt(_acknowledgment, offset + 8, 4, acknowledgment);
         context.AddUInt(_headerLength, offset + 12, 1, (ulong)headerLength);

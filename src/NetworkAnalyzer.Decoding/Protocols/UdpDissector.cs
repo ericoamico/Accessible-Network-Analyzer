@@ -13,6 +13,7 @@ internal sealed class UdpDissector : ProtocolDissector
 
     private readonly FieldDefinition _sourcePort;
     private readonly FieldDefinition _destinationPort;
+    private readonly FieldDefinition _port;
     private readonly FieldDefinition _length;
     private readonly FieldDefinition _checksum;
     private readonly FieldDefinition _payloadLength;
@@ -22,6 +23,7 @@ internal sealed class UdpDissector : ProtocolDissector
     {
         _sourcePort = Field("udp.srcport", "Porta de origem", FieldType.UInt16, valueNames: Names.Ports);
         _destinationPort = Field("udp.dstport", "Porta de destino", FieldType.UInt16, valueNames: Names.Ports);
+        _port = Field("udp.port", "Porta (origem ou destino)", FieldType.UInt16, valueNames: Names.Ports);
         _length = Field("udp.length", "Tamanho", FieldType.UInt16);
         _checksum = Field("udp.checksum", "Soma de verificação (não verificada)", FieldType.UInt16, IntegerDisplay.Hexadecimal);
         _payloadLength = Field("udp.payload_len", "Tamanho do conteúdo (bytes)", FieldType.UInt32);
@@ -47,6 +49,8 @@ internal sealed class UdpDissector : ProtocolDissector
             context.BuildsTree ? string.Create(CultureInfo.InvariantCulture, $"Porta de origem: {sourcePort}, Porta de destino: {destinationPort}") : null);
         context.AddUInt(_sourcePort, offset, 2, sourcePort);
         context.AddUInt(_destinationPort, offset + 2, 2, destinationPort);
+        context.AddHidden(_port, FieldValue.FromUnsigned(sourcePort), offset, 2);
+        context.AddHidden(_port, FieldValue.FromUnsigned(destinationPort), offset + 2, 2);
         context.AddUInt(_length, offset + 4, 2, udpLength);
 
         var datagramLength = length;

@@ -31,6 +31,9 @@ public sealed class DissectionContext
     private ReadOnlyMemory<byte> _memory;
     private DissectionOutputs _outputs;
     private FieldInterest? _interest;
+    private ProtocolDissector? _dispatched;
+    private int _dispatchedOffset;
+    private int _dispatchedLength;
     private IFieldSink? _sink;
     private ProtocolPath _protocols;
     private EndpointAddress _linkSource;
@@ -115,6 +118,7 @@ public sealed class DissectionContext
         Frame = default;
         _interest = null;
         _sink = null;
+        _dispatched = null;
         _stack.Clear();
         _roots.Clear();
     }
@@ -256,6 +260,9 @@ public sealed class DissectionContext
         }
 
         _depth++;
+        _dispatched = dissector;
+        _dispatchedOffset = offset;
+        _dispatchedLength = length;
         try
         {
             dissector.Dissect(this, offset, length);
@@ -283,7 +290,10 @@ public sealed class DissectionContext
             _protocols.Push(dissector.Number);
         }
 
-        Emit(dissector.ProtocolField, FieldValue.None, offset, length);
+        // Para filtros, o protocolo abrange tudo o que lhe foi entregue (cabeçalho e carga), como no Wireshark:
+        // "udp contains 81:60:03" procura também na carga. Na árvore, o nó destaca só o cabeçalho.
+        var extent = ReferenceEquals(dissector, _dispatched) && offset == _dispatchedOffset ? Math.Max(length, _dispatchedLength) : length;
+        Emit(dissector.ProtocolField, FieldValue.None, offset, extent);
         if (BuildsTree)
         {
             Push(new NodeBuilder(ProtocolTreeNodeKind.Protocol, dissector.Protocol.FullName, headline ?? string.Empty, offset, length, dissector.ProtocolField));
@@ -368,6 +378,13 @@ public sealed class DissectionContext
             AddNode(new NodeBuilder(ProtocolTreeNodeKind.Generated, field.DisplayName, display ?? FieldFormatter.Format(field, value), 0, 0, field, value));
         }
     }
+
+    /// <summary>
+    /// Campo oculto: só existe para filtros e não aparece na árvore. É o caso dos campos combinados do Wireshark,
+    /// como <c>ip.addr</c> e <c>tcp.port</c>, emitidos uma vez para a origem e outra para o destino.
+    /// </summary>
+    public void AddHidden(FieldDefinition field, in FieldValue value, int offset, int length) =>
+        Emit(field, value, offset, length);
 
     /// <summary>Texto explicativo associado a bytes, sem valor de filtro.</summary>
     public void AddText(string label, int offset, int length, string display = "")

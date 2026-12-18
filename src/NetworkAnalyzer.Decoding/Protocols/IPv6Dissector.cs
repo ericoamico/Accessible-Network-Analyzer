@@ -30,6 +30,7 @@ internal sealed class IPv6Dissector : ProtocolDissector
     private readonly FieldDefinition _hopLimit;
     private readonly FieldDefinition _source;
     private readonly FieldDefinition _destination;
+    private readonly FieldDefinition _address;
     private readonly FieldDefinition _extNextHeader;
     private readonly FieldDefinition _extLength;
     private readonly FieldDefinition _optionType;
@@ -53,6 +54,7 @@ internal sealed class IPv6Dissector : ProtocolDissector
         _hopLimit = Field("ipv6.hlim", "Limite de saltos", FieldType.UInt8);
         _source = Field("ipv6.src", "Origem", FieldType.IPv6Address);
         _destination = Field("ipv6.dst", "Destino", FieldType.IPv6Address);
+        _address = Field("ipv6.addr", "Endereço (origem ou destino)", FieldType.IPv6Address);
         _extNextHeader = Field("ipv6.exthdr.nxt", "Próximo cabeçalho", FieldType.UInt8, valueNames: Names.IpProtocols);
         _extLength = Field("ipv6.exthdr.len", "Tamanho do cabeçalho de extensão (bytes)", FieldType.UInt16);
         _optionType = Field("ipv6.opt.type", "Tipo da opção", FieldType.UInt8, IntegerDisplay.Hexadecimal,
@@ -107,6 +109,8 @@ internal sealed class IPv6Dissector : ProtocolDissector
         context.AddUInt(_hopLimit, offset + 7, 1, data[offset + 7]);
         context.AddAddress(_source, offset + 8, 16, source);
         context.AddAddress(_destination, offset + 24, 16, destination);
+        context.AddHidden(_address, FieldValue.FromAddress(source), offset + 8, 16);
+        context.AddHidden(_address, FieldValue.FromAddress(destination), offset + 24, 16);
 
         // Tamanho 0 indica Jumbo payload (opção hop-by-hop) ou pacote sem conteúdo: usa o restante.
         var end = limit;

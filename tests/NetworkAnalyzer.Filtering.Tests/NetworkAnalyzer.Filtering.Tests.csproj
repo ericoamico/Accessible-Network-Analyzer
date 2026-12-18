@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>NetworkAnalyzer.Filtering.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\NetworkAnalyzer.Filtering\NetworkAnalyzer.Filtering.csproj" />
+    <!-- Os testes usam o registro de campos e o motor de dissecação reais, com pacotes montados byte a byte. -->
+    <ProjectReference Include="..\..\src\NetworkAnalyzer.Decoding\NetworkAnalyzer.Decoding.csproj" />
+  </ItemGroup>
+</Project>
